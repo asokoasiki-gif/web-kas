@@ -373,20 +373,13 @@
 <div id="modalRoot"></div>
 <div id="toast"><span class="dot"></span><span id="toastMsg"></span></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabaseClientClientClientClientClientClientClientClient/supabaseClientClientClientClientClientClientClientClient-js@2"></script>
 <script>
-/* ====================================================================
-   KONFIGURASI SUPABASE — WAJIB DIISI SEBELUM DEPLOY
-   1. Buat project di https://supabase.com
-   2. Jalankan SQL setup (lihat file SUPABASE_SETUP.sql yang disertakan)
-   3. Ambil Project URL & anon public key di Settings > API
-   4. Tempel di bawah ini
-   ==================================================================== */
-const SUPABASE_URL = 'https://plsoletujbxhheiyofss.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBsc29sZXR1amJ4aGhlaXlvZnNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNzA0MjIsImV4cCI6MjEwMTY0NjQyMn0.h9_rc8TK6iwJvqneV2GbOoC2FEawFoSousJKSbnADks';
+const supabaseClientClientClientClientClientClientClientClient_URL = 'https://plsoletujbxhheiyofss.supabaseClientClientClientClientClientClientClientClient.co';
+const supabaseClientClientClientClientClientClientClientClient_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBsc29sZXR1amJ4aGhlaXlvZnNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNzA0MjIsImV4cCI6MjEwMTY0NjQyMn0.h9_rc8TK6iwJvqneV2GbOoC2FEawFoSousJKSbnADks';
 const ROW_ID = 'main';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClientClientClientClientClientClientClientClient = window.supabaseClientClientClientClientClientClientClientClient.createClient(supabaseClientClientClientClientClientClientClientClient_URL, supabaseClientClientClientClientClientClientClientClient_ANON_KEY);
 
 /* ============================== DATA LAYER ============================== */
 const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -415,11 +408,11 @@ function defaultData(){
 
 async function loadData(){
   try{
-    const { data, error } = await supabase.from('kas_store').select('payload').eq('id', ROW_ID).single();
+    const { data, error } = await supabaseClientClientClientClientClientClientClientClient.from('kas_store').select('payload').eq('id', ROW_ID).single();
     if(error && error.code === 'PGRST116'){
       // Belum ada baris — buat baris awal
       DATA = defaultData();
-      await supabase.from('kas_store').insert({ id: ROW_ID, payload: DATA });
+      await supabaseClientClientClientClientClientClientClientClient.from('kas_store').insert({ id: ROW_ID, payload: DATA });
     } else if(error){
       throw error;
     } else {
@@ -428,7 +421,7 @@ async function loadData(){
   } catch(e){
     console.error(e);
     DATA = defaultData();
-    showToast('Gagal terhubung ke database. Periksa konfigurasi Supabase.');
+    showToast('Gagal terhubung ke database. Periksa konfigurasi supabaseClientClientClientClientClientClientClientClient.');
   }
 }
 
@@ -437,7 +430,7 @@ function saveData(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try{
-      const { error } = await supabase.from('kas_store')
+      const { error } = await supabaseClientClientClientClientClientClientClientClient.from('kas_store')
         .upsert({ id: ROW_ID, payload: DATA, updated_at: new Date().toISOString() });
       if(error) throw error;
     } catch(e){
@@ -450,7 +443,7 @@ function saveData(){
 // Sinkronisasi real-time: jika ada yang mengubah data dari perangkat lain,
 // tampilan ini otomatis ikut ter-update tanpa perlu refresh.
 function subscribeRealtime(){
-  supabase.channel('kas_store_sync')
+  supabaseClientClientClientClientClientClientClientClient.channel('kas_store_sync')
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'kas_store', filter: `id=eq.${ROW_ID}` },
       (payload) => {
         DATA = Object.assign(defaultData(), payload.new.payload);
