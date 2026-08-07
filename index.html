@@ -763,7 +763,7 @@ function cicilanTotalFor(memberId){
     .reduce((s,t)=>s+t.amount, 0);
 }
 function tunggakanFor(m){
-  const expected = weeksElapsedFor(m) * DATA.weeklyDue;
+  const expected = weeksElapsedFor(m) * DATA.weeklyDue + (m.initialDebt || 0);
   const paid = cicilanTotalFor(m.id);
   return Math.max(0, expected - paid);
 }
@@ -815,7 +815,7 @@ function mingguanCardHtml(m){
         <div class="avatar">${initials(m.name)}</div>
         <div class="member-meta">
           <div class="nm">${escapeHtml(m.name)}</div>
-          <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}</div>
+         <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}${m.initialDebt ? ' · Tunggakan awal: ' + rupiah(m.initialDebt) : ''}</div>
         </div>
         <span class="tunggakan-chip ${tunggakan>0?'owe':'zero'}">${tunggakan>0 ? rupiah(tunggakan) : 'Lunas'}</span>
         <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -827,6 +827,7 @@ function mingguanCardHtml(m){
           <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
           <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
           <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
+          <button class="link-btn" onclick="openInitialDebtModal('${m.id}')">Set tunggakan awal</button>
         </div>
       </div>
     </div>`;
@@ -912,6 +913,27 @@ function saveStartDate(memberId){
   saveData(); closeModal();
   showToast('Tanggal mulai diperbarui');
   renderMingguan();
+}
+  function openInitialDebtModal(memberId){
+  const m = DATA.members.find(x=>x.id===memberId);
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Tunggakan Awal</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · Utang lama sebelum pakai sistem ini (semester kemarin, dll)</div>
+    <div class="field prefix-wrap">
+      <label>Jumlah Tunggakan Awal</label>
+      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="initialDebtAmount" placeholder="0" value="${m.initialDebt || 0}" onkeydown="if(event.key==='Enter') saveInitialDebt('${memberId}')"></div>
+    </div>
+    <button class="btn btn-primary" onclick="saveInitialDebt('${memberId}')">Simpan</button>
+  `);
+}
+function saveInitialDebt(memberId){
+  const amount = parseInt(document.getElementById('initialDebtAmount').value, 10);
+  const m = DATA.members.find(x=>x.id===memberId);
+  m.initialDebt = (isNaN(amount) || amount<0) ? 0 : amount;
+  saveData(); closeModal();
+  showToast('Tunggakan awal disimpan');
+  renderMingguan(); renderBeranda();
 }
 function openQuickCicilanPicker(){
   const withT = DATA.members.map(m=>({m, tunggakan: tunggakanFor(m)})).sort((a,b)=>b.tunggakan-a.tunggakan);
