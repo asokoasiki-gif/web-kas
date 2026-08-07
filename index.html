@@ -710,7 +710,7 @@ function openMemberModal(existing){
     <div class="modal-handle"></div>
     <div class="modal-title">${isEdit?'Ubah Anggota':'Tambah Anggota'}</div>
     <div class="modal-sub">${isEdit?'Perbarui nama anggota':'Masukkan nama anggota baru'}</div>
-    <div class="field"><label>Nama Lengkap</label><input type="text" id="mName" placeholder="Contoh: Budi Santoso" value="${isEdit?escapeHtml(existing.name):''}" autofocus></div>
+    <div class="field"><label>Nama Lengkap</label><input type="text" id="mName" placeholder="Contoh: Budi Santoso" value="${isEdit?escapeHtml(existing.name):''}" autofocus onkeydown="if(event.key==='Enter') saveMember(${isEdit?`'${existing.id}'`:'null'})"></div>
     <button class="btn btn-primary" onclick="saveMember(${isEdit?`'${existing.id}'`:'null'})">${isEdit?'Simpan Perubahan':'Tambah Anggota'}</button>
   `);
   setTimeout(()=>document.getElementById('mName')?.focus(), 200);
@@ -845,9 +845,9 @@ function openCicilanModal(memberId){
     <div class="modal-sub">${escapeHtml(m.name)} · Sisa tunggakan saat ini: ${rupiah(tunggakan)}</div>
     <div class="field prefix-wrap">
       <label>Jumlah Dibayar</label>
-      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="cicilanAmount" placeholder="0"></div>
+      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="cicilanAmount" placeholder="0" onkeydown="if(event.key==='Enter') saveCicilan('${memberId}')"></div>
     </div>
-    <div class="field"><label>Catatan (opsional)</label><input type="text" id="cicilanNote" placeholder="Contoh: Bayar cicilan minggu ini"></div>
+    <div class="field"><label>Catatan (opsional)</label><input type="text" id="cicilanNote" placeholder="Contoh: Bayar cicilan minggu ini" onkeydown="if(event.key==='Enter') saveCicilan('${memberId}')"></div>
     <div class="field"><label>Tanggal</label><input type="date" id="cicilanDate" value="${todayISO()}"></div>
     <button class="btn btn-primary" onclick="saveCicilan('${memberId}')">Simpan Pembayaran</button>
   `);
@@ -966,10 +966,10 @@ function openTxModal(){
     </div>
     <div class="field prefix-wrap">
       <label>Jumlah</label>
-      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="txAmount" placeholder="0"></div>
+      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="txAmount" placeholder="0" onkeydown="if(event.key==='Enter') saveTx()"></div>
     </div>
-    <div class="field"><label>Keterangan</label><input type="text" id="txNote" placeholder="Contoh: Beli konsumsi rapat"></div>
-    <div class="field"><label>Tanggal</label><input type="date" id="txDate" value="${todayISO()}"></div>
+    <div class="field"><label>Keterangan</label><input type="text" id="txNote" placeholder="Contoh: Beli konsumsi rapat" onkeydown="if(event.key==='Enter') saveTx()"></div>
+    <div class="field"><label>Tanggal</label><input type="date" id="txDate" value="${todayISO()}" onkeydown="if(event.key==='Enter') saveTx()"></div>
     <button class="btn btn-primary" onclick="saveTx()">Simpan Transaksi</button>
   `);
   window._txType = 'in';
