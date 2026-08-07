@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Buku Kas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF7F0;
+    --paper-dim:#F1ECE0;
+    --line:#E1DACB;
+    --ink:#173C2F;
+    --ink-light:#2D6A4F;
+    --ink-soft:#3E7A5C;
+    --gold:#C9962C;
+    --gold-soft:#E7C878;
+    --rust:#AF4438;
+    --charcoal:#26241E;
+    --muted:#7A7566;
+    --sage:#EDF1E7;
+    --white:#FFFFFF;
+    --radius-lg:20px;
+    --radius-md:14px;
+    --radius-sm:9px;
+    --shadow-card:0 12px 28px -18px rgba(23,60,47,0.35);
+    --shadow-pop:0 24px 48px -20px rgba(23,60,47,0.45);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--charcoal);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overscroll-behavior-y:none;
+  }
+  ::selection{background:var(--gold-soft);}
+  .num{font-family:'Space Mono',monospace;}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  button{font-family:inherit;}
+  a{color:inherit;}
+  #loading{
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--ink); color:var(--paper); gap:14px; z-index:999;
+  }
+  #loading .mark{font-family:'Fraunces',serif; font-size:28px; font-weight:600; letter-spacing:0.5px;}
+  .spinner{width:26px;height:26px;border-radius:50%;border:3px solid rgba(250,247,240,0.25);border-top-color:var(--gold);animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- Layout shell ---------- */
+  #app{display:none;}
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:var(--paper); border-bottom:1px solid var(--line);
+    padding:14px 18px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .topbar .brand{display:flex; align-items:center; gap:10px;}
+  .topbar .brand .mark{
+    width:36px;height:36px;border-radius:10px;background:var(--ink);
+    display:flex;align-items:center;justify-content:center;color:var(--gold-soft);
+    font-family:'Fraunces',serif;font-weight:700;font-size:17px;flex-shrink:0;
+  }
+  .topbar .brand-text{display:flex;flex-direction:column;line-height:1.15;}
+  .topbar .brand-text .name{font-family:'Fraunces',serif;font-weight:600;font-size:16px;}
+  .topbar .brand-text .tag{font-size:11px;color:var(--muted);letter-spacing:0.03em;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--white);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);
+    transition:background 0.15s;
+  }
+  .icon-btn:active{background:var(--sage);}
+
+  .shell{display:flex; min-height:calc(100vh - 64px);}
+  .sidebar{display:none;}
+  .main{flex:1; padding:18px 16px 100px; max-width:920px; margin:0 auto; width:100%;}
+
+  .bottomnav{
+    position:fixed; bottom:0; left:0; right:0; z-index:40;
+    background:rgba(250,247,240,0.92); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    display:flex; padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+  }
+  .navbtn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:none;border:none;padding:8px 2px 6px; cursor:pointer; color:var(--muted);
+    font-size:11px; font-weight:600; letter-spacing:0.01em; border-radius:12px;
+  }
+  .navbtn svg{width:21px;height:21px;}
+  .navbtn.active{color:var(--ink);}
+  .navbtn.active .navicon{color:var(--gold);}
+
+  .fab{
+    position:fixed; right:18px; bottom:74px; z-index:45;
+    width:56px;height:56px;border-radius:50%;
+    background:var(--gold); color:var(--ink); border:none;
+    font-size:28px; line-height:1; display:flex;align-items:center;justify-content:center;
+    box-shadow:0 14px 26px -8px rgba(201,150,44,0.6); cursor:pointer;
+    transition:transform 0.15s;
+  }
+  .fab:active{transform:scale(0.93);}
+
+  @media (min-width:900px){
+    .topbar{padding:16px 32px;}
+    .shell{max-width:1180px; margin:0 auto;}
+    .sidebar{
+      display:flex; flex-direction:column; width:240px; flex-shrink:0;
+      padding:26px 14px; gap:4px; border-right:1px solid var(--line);
+    }
+    .sidebar .navbtn{
+      flex-direction:row; justify-content:flex-start; gap:12px; font-size:14px;
+      padding:11px 14px; width:100%;
+    }
+    .sidebar .navbtn.active{background:var(--sage);}
+    .bottomnav{display:none;}
+    .fab{right:40px; bottom:40px;}
+    .main{padding:32px 40px 60px; max-width:none;}
+  }
+
+  /* ---------- View system ---------- */
+  .view{display:none; animation:fadein 0.25s ease;}
+  .view.active{display:block;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .view-title{font-size:22px; font-weight:600; margin:0 0 4px;}
+  .view-sub{color:var(--muted); font-size:13.5px; margin:0 0 20px;}
+
+  /* ---------- Passbook hero ---------- */
+  .passbook{
+    background:linear-gradient(150deg, var(--ink) 0%, var(--ink-light) 100%);
+    color:var(--paper); border-radius:var(--radius-lg); padding:26px 22px 22px;
+    position:relative; overflow:hidden; box-shadow:var(--shadow-pop); margin-bottom:22px;
+  }
+  .passbook::after{
+    content:''; position:absolute; right:-40px; top:-40px; width:160px; height:160px;
+    border-radius:50%; background:radial-gradient(circle, rgba(231,200,120,0.16), transparent 70%);
+  }
+  .passbook .eyebrow{
+    font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:var(--gold-soft);
+    font-weight:700; margin-bottom:8px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .passbook .saldo{
+    font-family:'Fraunces',serif; font-weight:700; font-size:clamp(30px,7vw,44px);
+    letter-spacing:-0.01em; margin:0 0 18px; word-break:break-word;
+  }
+  .passbook .split{
+    display:flex; border-top:1px dashed rgba(250,247,240,0.28); padding-top:14px; gap:10px;
+  }
+  .passbook .stat{flex:1; position:relative;}
+  .passbook .stat:first-child::after{
+    content:''; position:absolute; right:-5px; top:2px; bottom:2px; width:1px;
+    background:rgba(250,247,240,0.22);
+  }
+  .passbook .stat .lbl{font-size:11px; color:rgba(250,247,240,0.65); margin-bottom:3px; font-weight:600;}
+  .passbook .stat .val{font-family:'Space Mono',monospace; font-size:15px; font-weight:700;}
+  .passbook .stat.in .val{color:#BFE6C9;}
+  .passbook .stat.out .val{color:#F0B8AE;}
+
+  /* ---------- Cards / lists ---------- */
+  .card{
+    background:var(--white); border:1px solid var(--line); border-radius:var(--radius-md);
+    padding:16px; margin-bottom:12px;
+  }
+  .card-title{font-weight:700; font-size:14px; margin:0 0 12px; display:flex; align-items:center; justify-content:space-between;}
+  .card-title .see-all{font-size:12px; font-weight:600; color:var(--ink-light); cursor:pointer; background:none; border:none; font-family:inherit;}
+
+  .txrow{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--paper-dim);}
+  .txrow:last-child{border-bottom:none;}
+  .txicon{
+    width:38px;height:38px;border-radius:10px; flex-shrink:0;
+    display:flex;align-items:center;justify-content:center; font-size:16px; font-weight:700;
+  }
+  .txicon.in{background:#E4F2E7; color:var(--ink-light);}
+  .txicon.out{background:#F6E4E1; color:var(--rust);}
+  .txinfo{flex:1; min-width:0;}
+  .txinfo .t1{font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .txinfo .t2{font-size:11.5px; color:var(--muted); margin-top:1px;}
+  .txamt{font-family:'Space Mono',monospace; font-size:13px; font-weight:700; white-space:nowrap;}
+  .txamt.in{color:var(--ink-light);}
+  .txamt.out{color:var(--rust);}
+
+  .empty{
+    text-align:center; padding:34px 16px; color:var(--muted);
+  }
+  .empty .glyph{font-size:30px; margin-bottom:8px;}
+  .empty .t{font-weight:600; color:var(--charcoal); margin-bottom:3px; font-size:14px;}
+  .empty .d{font-size:12.5px;}
+
+  .chip{
+    display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px;
+    font-size:11.5px; font-weight:700; background:var(--sage); color:var(--ink-light);
+  }
+  .chip.warn{background:#F6E9D8; color:#8A5A17;}
+
+  /* mini bar chart */
+  .barchart{display:flex; align-items:flex-end; gap:8px; height:100px; padding-top:6px;}
+  .barchart .col{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; height:100%; justify-content:flex-end;}
+  .barchart .bars{display:flex; gap:3px; align-items:flex-end; height:76px;}
+  .barchart .bar{width:9px; border-radius:3px 3px 0 0; background:var(--ink-light); min-height:3px;}
+  .barchart .bar.out{background:var(--rust); opacity:0.85;}
+  .barchart .mlabel{font-size:10px; color:var(--muted); font-weight:600;}
+
+  /* ---------- Members / payment grid ---------- */
+  .yearswitch{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .yearswitch button{
+    width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--white);
+    cursor:pointer; display:flex;align-items:center;justify-content:center; color:var(--ink);
+  }
+  .yearswitch .y{font-weight:700; font-size:15px; font-family:'Fraunces',serif;}
+
+  .searchbar{
+    display:flex; align-items:center; gap:8px; background:var(--white); border:1px solid var(--line);
+    border-radius:12px; padding:9px 12px; margin-bottom:14px;
+  }
+  .searchbar input{border:none; outline:none; flex:1; font-size:14px; font-family:inherit; background:none;}
+  .searchbar svg{flex-shrink:0; color:var(--muted);}
+
+  .member-card{background:var(--white); border:1px solid var(--line); border-radius:var(--radius-md); margin-bottom:10px; overflow:hidden;}
+  .member-head{display:flex; align-items:center; gap:12px; padding:13px 14px; cursor:pointer;}
+  .avatar{
+    width:40px;height:40px;border-radius:50%; background:var(--sage); color:var(--ink);
+    display:flex;align-items:center;justify-content:center; font-weight:700; font-size:15px; flex-shrink:0;
+    font-family:'Fraunces',serif;
+  }
+  .member-meta{flex:1; min-width:0;}
+  .member-meta .nm{font-weight:600; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .member-meta .sm{font-size:11.5px; color:var(--muted); margin-top:1px;}
+  .member-head .chevron{transition:transform 0.2s; color:var(--muted); flex-shrink:0;}
+  .member-card.open .chevron{transform:rotate(180deg);}
+  .member-body{max-height:0; overflow:hidden; transition:max-height 0.28s ease;}
+  .member-card.open .member-body{max-height:600px;}
+  .member-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); gap:8px;
+    padding:4px 14px 16px;
+  }
+  .mcell{
+    border-radius:10px; border:1.5px dashed var(--line); padding:8px 4px; text-align:center; cursor:pointer;
+    transition:all 0.15s; background:var(--paper);
+  }
+  .mcell .mn{font-size:10.5px; font-weight:700; color:var(--muted); letter-spacing:0.02em;}
+  .mcell .mi{font-size:15px; margin-top:3px; line-height:1;}
+  .mcell.paid{border-style:solid; border-color:var(--ink-light); background:#E4F2E7;}
+  .mcell.paid .mn{color:var(--ink-light);}
+  .mcell.future{opacity:0.55;}
+  .mcell:active{transform:scale(0.94);}
+  .member-actions{display:flex; gap:8px; padding:0 14px 14px;}
+  .link-btn{background:none;border:none;font-size:12px;font-weight:700;color:var(--ink-light);cursor:pointer;font-family:inherit;padding:0;}
+  .link-btn.danger{color:var(--rust);}
+
+  /* ---------- Buttons / forms ---------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:13px 18px; border-radius:12px; border:none; font-weight:700; font-size:14px;
+    cursor:pointer; font-family:inherit; width:100%;
+  }
+  .btn-primary{background:var(--ink); color:var(--paper);}
+  .btn-gold{background:var(--gold); color:var(--ink);}
+  .btn-outline{background:var(--white); color:var(--ink); border:1px solid var(--line);}
+  .btn-danger{background:#F6E4E1; color:var(--rust);}
+  .btn:active{transform:scale(0.98);}
+  .btnrow{display:flex; gap:10px;}
+
+  .seg{display:flex; background:var(--paper-dim); border-radius:12px; padding:4px; margin-bottom:16px;}
+  .seg button{
+    flex:1; border:none; background:none; padding:10px 8px; border-radius:9px; font-weight:700;
+    font-size:13px; cursor:pointer; color:var(--muted); font-family:inherit;
+  }
+  .seg button.active{background:var(--white); color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,0.06);}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:6px;}
+  .field input, .field select, .field textarea{
+    width:100%; padding:12px 13px; border-radius:11px; border:1.5px solid var(--line);
+    font-size:14.5px; font-family:inherit; background:var(--paper); color:var(--charcoal); outline:none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus{border-color:var(--ink-light);}
+  .field .prefix-wrap{position:relative;}
+  .field .prefix-wrap .pfx{position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--muted); font-weight:700; font-size:14.5px;}
+  .field .prefix-wrap input{padding-left:34px; font-family:'Space Mono',monospace;}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(23,60,47,0.4); z-index:80;
+    display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none;
+    transition:opacity 0.2s;
+  }
+  .modal-overlay.show{opacity:1; pointer-events:auto;}
+  .modal-box{
+    background:var(--paper); width:100%; max-width:480px; border-radius:22px 22px 0 0;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom)); max-height:88vh; overflow-y:auto;
+    transform:translateY(100%); transition:transform 0.28s cubic-bezier(.32,.72,0,1);
+  }
+  .modal-overlay.show .modal-box{transform:translateY(0);}
+  @media (min-width:640px){
+    .modal-overlay{align-items:center;}
+    .modal-box{border-radius:20px; transform:translateY(16px) scale(0.98);}
+    .modal-overlay.show .modal-box{transform:none;}
+  }
+  .modal-handle{width:38px;height:4px;border-radius:3px;background:var(--line); margin:0 auto 14px;}
+  .modal-title{font-size:18px; font-weight:700; margin:0 0 4px; font-family:'Fraunces',serif;}
+  .modal-sub{font-size:12.5px; color:var(--muted); margin:0 0 18px;}
+
+  /* ---------- Toast ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--paper); padding:12px 20px; border-radius:30px;
+    font-size:13.5px; font-weight:600; z-index:200; opacity:0; pointer-events:none; transition:all 0.25s;
+    display:flex; align-items:center; gap:8px; box-shadow:var(--shadow-pop); max-width:88vw;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  #toast .dot{width:8px;height:8px;border-radius:50%; background:var(--gold); flex-shrink:0;}
+
+  .settings-row{display:flex; align-items:center; justify-content:space-between; padding:14px 0; border-bottom:1px solid var(--paper-dim);}
+  .settings-row:last-child{border-bottom:none;}
+  .settings-row .lbl{font-weight:600; font-size:14px;}
+  .settings-row .sub{font-size:11.5px; color:var(--muted); margin-top:2px;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  @media (max-width:420px){.grid2{grid-template-columns:1fr;}}
+
+  .kpi{background:var(--white); border:1px solid var(--line); border-radius:var(--radius-md); padding:14px;}
+  .kpi .kn{font-family:'Space Mono',monospace; font-weight:700; font-size:19px;}
+  .kpi .kl{font-size:11.5px; color:var(--muted); margin-top:4px; font-weight:600;}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="mark">Buku Kas</div>
+  <div class="spinner"></div>
+</div>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" id="orgInitial">K</div>
+      <div class="brand-text">
+        <span class="name" id="orgNameDisplay">Kas</span>
+        <span class="tag">Buku kas digital</span>
+      </div>
+    </div>
+    <button class="icon-btn" onclick="showView('pengaturan')" aria-label="Pengaturan">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+    </button>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar" id="sidebarNav"></nav>
+
+    <main class="main">
+      <section class="view" id="view-beranda"></section>
+      <section class="view" id="view-anggota"></section>
+      <section class="view" id="view-transaksi"></section>
+      <section class="view" id="view-pengaturan"></section>
+    </main>
+  </div>
+
+  <nav class="bottomnav" id="bottomNav"></nav>
+  <button class="fab" id="fabAdd" aria-label="Tambah transaksi">+</button>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"><span class="dot"></span><span id="toastMsg"></span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ====================================================================
+   KONFIGURASI SUPABASE — WAJIB DIISI SEBELUM DEPLOY
+   1. Buat project di https://supabase.com
+   2. Jalankan SQL setup (lihat file SUPABASE_SETUP.sql yang disertakan)
+   3. Ambil Project URL & anon public key di Settings > API
+   4. Tempel di bawah ini
+   ==================================================================== */
+const SUPABASE_URL = 'https://xxxxxxxxxxxx.supabase.co';
+const SUPABASE_ANON_KEY = 'PASTE_ANON_PUBLIC_KEY_DI_SINI';
+const ROW_ID = 'main';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ============================== DATA LAYER ============================== */
+const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const MONTHS_FULL = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+let DATA = null;
+let currentView = 'beranda';
+let gridYear = new Date().getFullYear();
+let openMemberId = null;
+let memberSearch = '';
+let txFilter = 'all';
+
+function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2)); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function currentPeriod(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+
+function defaultData(){
+  return {
+    orgName: 'Kas Bersama',
+    defaultDue: 20000,
+    members: [],
+    transactions: []
+  };
+}
+
+async function loadData(){
+  try{
+    const { data, error } = await supabase.from('kas_store').select('payload').eq('id', ROW_ID).single();
+    if(error && error.code === 'PGRST116'){
+      // Belum ada baris — buat baris awal
+      DATA = defaultData();
+      await supabase.from('kas_store').insert({ id: ROW_ID, payload: DATA });
+    } else if(error){
+      throw error;
+    } else {
+      DATA = Object.assign(defaultData(), data.payload);
+    }
+  } catch(e){
+    console.error(e);
+    DATA = defaultData();
+    showToast('Gagal terhubung ke database. Periksa konfigurasi Supabase.');
+  }
+}
+
+let saveTimer = null;
+function saveData(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      const { error } = await supabase.from('kas_store')
+        .upsert({ id: ROW_ID, payload: DATA, updated_at: new Date().toISOString() });
+      if(error) throw error;
+    } catch(e){
+      console.error(e);
+      showToast('Gagal menyimpan ke database. Coba lagi.');
+    }
+  }, 250);
+}
+
+// Sinkronisasi real-time: jika ada yang mengubah data dari perangkat lain,
+// tampilan ini otomatis ikut ter-update tanpa perlu refresh.
+function subscribeRealtime(){
+  supabase.channel('kas_store_sync')
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'kas_store', filter: `id=eq.${ROW_ID}` },
+      (payload) => {
+        DATA = Object.assign(defaultData(), payload.new.payload);
+        renderNav();
+        renderCurrentView();
+      })
+    .subscribe();
+}
+
+/* ============================== HELPERS ============================== */
+function rupiah(n){
+  n = Number(n)||0;
+  return 'Rp' + n.toLocaleString('id-ID');
+}
+function fmtDate(iso){
+  const d = new Date(iso + 'T00:00:00');
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+}
+function totals(){
+  let inc = 0, exp = 0;
+  DATA.transactions.forEach(t => { if(t.type === 'in') inc += t.amount; else exp += t.amount; });
+  return { inc, exp, saldo: inc - exp };
+}
+function initials(name){
+  return name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase();
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ============================== NAV ============================== */
+const NAV_ITEMS = [
+  { id:'beranda', label:'Beranda', icon: iconHome },
+  { id:'anggota', label:'Anggota', icon: iconUsers },
+  { id:'transaksi', label:'Transaksi', icon: iconList },
+  { id:'pengaturan', label:'Atur', icon: iconGear },
+];
+function iconHome(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'; }
+function iconUsers(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>'; }
+function iconList(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>'; }
+function iconGear(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>'; }
+
+function renderNav(){
+  const html = NAV_ITEMS.map(item => `
+    <button class="navbtn ${currentView===item.id?'active':''}" onclick="showView('${item.id}')">
+      ${item.icon()}
+      <span>${item.label}</span>
+    </button>`).join('');
+  document.getElementById('bottomNav').innerHTML = html;
+  document.getElementById('sidebarNav').innerHTML = html;
+}
+
+function showView(id){
+  currentView = id;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  renderNav();
+  renderCurrentView();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function renderCurrentView(){
+  if(currentView==='beranda') renderBeranda();
+  else if(currentView==='anggota') renderAnggota();
+  else if(currentView==='transaksi') renderTransaksi();
+  else if(currentView==='pengaturan') renderPengaturan();
+}
+
+/* ============================== BERANDA (Dashboard) ============================== */
+function renderBeranda(){
+  const t = totals();
+  const recent = [...DATA.transactions].sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id)).slice(0,6);
+
+  const period = currentPeriod();
+  const belumBayar = DATA.members.filter(m => !DATA.transactions.some(tr => tr.type==='in' && tr.memberId===m.id && tr.period===period));
+
+  // last 6 months chart
+  const now = new Date();
+  const months6 = [];
+  for(let i=5;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months6.push({ y:d.getFullYear(), m:d.getMonth(), label: MONTHS[d.getMonth()] });
+  }
+  const maxVal = Math.max(1, ...months6.map(mm => {
+    const per = mm.y + '-' + String(mm.m+1).padStart(2,'0');
+    const inc = DATA.transactions.filter(tr=>tr.type==='in' && tr.date.slice(0,7)===per).reduce((s,tr)=>s+tr.amount,0);
+    const exp = DATA.transactions.filter(tr=>tr.type==='out' && tr.date.slice(0,7)===per).reduce((s,tr)=>s+tr.amount,0);
+    return Math.max(inc,exp);
+  }));
+  const barsHtml = months6.map(mm => {
+    const per = mm.y + '-' + String(mm.m+1).padStart(2,'0');
+    const inc = DATA.transactions.filter(tr=>tr.type==='in' && tr.date.slice(0,7)===per).reduce((s,tr)=>s+tr.amount,0);
+    const exp = DATA.transactions.filter(tr=>tr.type==='out' && tr.date.slice(0,7)===per).reduce((s,tr)=>s+tr.amount,0);
+    const hIn = Math.max(3, Math.round((inc/maxVal)*76));
+    const hOut = Math.max(3, Math.round((exp/maxVal)*76));
+    return `<div class="col">
+      <div class="bars"><div class="bar" style="height:${hIn}px" title="Masuk ${rupiah(inc)}"></div><div class="bar out" style="height:${hOut}px" title="Keluar ${rupiah(exp)}"></div></div>
+      <div class="mlabel">${mm.label}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('view-beranda').innerHTML = `
+    <div class="passbook">
+      <div class="eyebrow"><span>SALDO KAS</span><span>${DATA.orgName}</span></div>
+      <div class="saldo num">${rupiah(t.saldo)}</div>
+      <div class="split">
+        <div class="stat in"><div class="lbl">Total Masuk</div><div class="val">${rupiah(t.inc)}</div></div>
+        <div class="stat out"><div class="lbl">Total Keluar</div><div class="val">${rupiah(t.exp)}</div></div>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-bottom:12px;">
+      <div class="kpi"><div class="kn">${DATA.members.length}</div><div class="kl">Anggota Terdaftar</div></div>
+      <div class="kpi"><div class="kn" style="color:${belumBayar.length? 'var(--rust)':'var(--ink-light)'}">${belumBayar.length}</div><div class="kl">Belum Bayar Bulan Ini</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Arus Kas 6 Bulan Terakhir</div>
+      <div class="barchart">${barsHtml}</div>
+    </div>
+
+    ${belumBayar.length ? `
+    <div class="card">
+      <div class="card-title">Belum Bayar Iuran ${MONTHS_FULL[now.getMonth()]}<span class="chip warn">${belumBayar.length} orang</span></div>
+      ${belumBayar.slice(0,5).map(m=>`
+        <div class="txrow">
+          <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
+          <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
+          <button class="link-btn" onclick="quickMark('${m.id}')">Tandai Lunas</button>
+        </div>`).join('')}
+      ${belumBayar.length>5 ? `<div style="text-align:center;margin-top:8px;"><button class="link-btn" onclick="showView('anggota')">Lihat semua →</button></div>` : ''}
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-title">Transaksi Terbaru <button class="see-all" onclick="showView('transaksi')">Lihat semua</button></div>
+      ${recent.length===0 ? emptyState('📭','Belum ada transaksi','Catat pemasukan atau pengeluaran pertama') :
+        recent.map(txRowHtml).join('')}
+    </div>
+  `;
+}
+function quickMark(memberId){
+  const period = currentPeriod();
+  DATA.transactions.push({ id: uid(), type:'in', amount: DATA.defaultDue, date: todayISO(), note:'Iuran bulanan', memberId, period, category:'iuran' });
+  saveData();
+  showToast('Pembayaran dicatat, lunas! ✓');
+  renderCurrentView();
+}
+function emptyState(glyph, title, desc){
+  return `<div class="empty"><div class="glyph">${glyph}</div><div class="t">${title}</div><div class="d">${desc}</div></div>`;
+}
+function txRowHtml(tr){
+  const member = tr.memberId ? DATA.members.find(m=>m.id===tr.memberId) : null;
+  const title = member ? (tr.category==='iuran' ? 'Iuran — ' + member.name : tr.note || member.name) : (tr.note || (tr.type==='in'?'Pemasukan':'Pengeluaran'));
+  return `
+    <div class="txrow">
+      <div class="txicon ${tr.type}">${tr.type==='in' ? '↓' : '↑'}</div>
+      <div class="txinfo">
+        <div class="t1">${escapeHtml(title)}</div>
+        <div class="t2">${fmtDate(tr.date)}${tr.period ? ' · ' + MONTHS[parseInt(tr.period.slice(5,7))-1] : ''}</div>
+      </div>
+      <div class="txamt ${tr.type}">${tr.type==='in'?'+':'-'}${rupiah(tr.amount)}</div>
+    </div>`;
+}
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s||''; return d.innerHTML;
+}
+
+/* ============================== ANGGOTA (Members + payment grid) ============================== */
+function renderAnggota(){
+  const filtered = DATA.members.filter(m => m.name.toLowerCase().includes(memberSearch.toLowerCase()));
+  document.getElementById('view-anggota').innerHTML = `
+    <h1 class="view-title">Anggota</h1>
+    <p class="view-sub">Ketuk bulan untuk menandai lunas / batal</p>
+
+    <div class="searchbar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      <input type="text" placeholder="Cari anggota..." value="${escapeHtml(memberSearch)}" oninput="memberSearch=this.value; renderAnggota();">
+    </div>
+
+    <div class="yearswitch">
+      <button onclick="gridYear--; renderAnggota();">‹</button>
+      <span class="y">${gridYear}</span>
+      <button onclick="gridYear++; renderAnggota();">›</button>
+      <span style="color:var(--muted);font-size:12px;margin-left:4px;">Iuran ${rupiah(DATA.defaultDue)}/bulan</span>
+    </div>
+
+    <button class="btn btn-outline" style="margin-bottom:14px;" onclick="openMemberModal()">+ Tambah Anggota</button>
+
+    <div id="memberList">
+      ${filtered.length===0 ? emptyState('👥','Belum ada anggota', memberSearch ? 'Tidak ditemukan hasil pencarian' : 'Tambahkan anggota untuk mulai mencatat iuran') :
+        filtered.map(m => memberCardHtml(m)).join('')}
+    </div>
+  `;
+}
+function memberCardHtml(m){
+  const isOpen = openMemberId === m.id;
+  const paidTx = DATA.transactions.filter(t => t.type==='in' && t.memberId===m.id);
+  const totalPaid = paidTx.reduce((s,t)=>s+t.amount,0);
+  const paidThisYear = new Set(paidTx.filter(t=>t.period && t.period.startsWith(String(gridYear))).map(t=>t.period));
+  const curPeriod = currentPeriod();
+  const cells = MONTHS.map((mn,idx) => {
+    const period = gridYear + '-' + String(idx+1).padStart(2,'0');
+    const paid = paidThisYear.has(period);
+    const future = period > curPeriod;
+    return `<div class="mcell ${paid?'paid':''} ${future && !paid?'future':''}" onclick="toggleMonth('${m.id}','${period}')">
+      <div class="mn">${mn}</div><div class="mi">${paid ? '✓' : '·'}</div>
+    </div>`;
+  }).join('');
+  return `
+    <div class="member-card ${isOpen?'open':''}" id="mc-${m.id}">
+      <div class="member-head" onclick="toggleMemberOpen('${m.id}')">
+        <div class="avatar">${initials(m.name)}</div>
+        <div class="member-meta">
+          <div class="nm">${escapeHtml(m.name)}</div>
+          <div class="sm">Total dibayar: ${rupiah(totalPaid)}</div>
+        </div>
+        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+      <div class="member-body">
+        <div class="member-grid">${cells}</div>
+        <div class="member-actions">
+          <button class="link-btn" onclick="editMember('${m.id}')">Ubah nama</button>
+          <button class="link-btn danger" onclick="deleteMember('${m.id}')">Hapus anggota</button>
+        </div>
+      </div>
+    </div>`;
+}
+function toggleMemberOpen(id){
+  openMemberId = (openMemberId === id) ? null : id;
+  renderAnggota();
+}
+function toggleMonth(memberId, period){
+  const existing = DATA.transactions.find(t => t.type==='in' && t.memberId===memberId && t.period===period);
+  if(existing){
+    DATA.transactions = DATA.transactions.filter(t => t.id !== existing.id);
+    showToast('Ditandai belum bayar');
+  } else {
+    DATA.transactions.push({ id: uid(), type:'in', amount: DATA.defaultDue, date: todayISO(), note:'Iuran bulanan', memberId, period, category:'iuran' });
+    showToast('Lunas! Pembayaran dicatat ✓');
+  }
+  saveData();
+  renderAnggota();
+  renderBeranda();
+}
+function openMemberModal(existing){
+  const isEdit = !!existing;
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">${isEdit?'Ubah Anggota':'Tambah Anggota'}</div>
+    <div class="modal-sub">${isEdit?'Perbarui nama anggota':'Masukkan nama anggota baru'}</div>
+    <div class="field"><label>Nama Lengkap</label><input type="text" id="mName" placeholder="Contoh: Budi Santoso" value="${isEdit?escapeHtml(existing.name):''}" autofocus></div>
+    <button class="btn btn-primary" onclick="saveMember(${isEdit?`'${existing.id}'`:'null'})">${isEdit?'Simpan Perubahan':'Tambah Anggota'}</button>
+  `);
+  setTimeout(()=>document.getElementById('mName')?.focus(), 200);
+}
+function editMember(id){ openMemberModal(DATA.members.find(m=>m.id===id)); }
+function saveMember(id){
+  const name = document.getElementById('mName').value.trim();
+  if(!name){ showToast('Nama tidak boleh kosong'); return; }
+  if(id){
+    const m = DATA.members.find(x=>x.id===id); m.name = name;
+    showToast('Nama anggota diperbarui');
+  } else {
+    DATA.members.push({ id: uid(), name, addedAt: todayISO() });
+    showToast('Anggota ditambahkan');
+  }
+  saveData(); closeModal(); renderAnggota(); renderBeranda();
+}
+function deleteMember(id){
+  const m = DATA.members.find(x=>x.id===id);
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Hapus ${escapeHtml(m.name)}?</div>
+    <div class="modal-sub">Riwayat pembayaran anggota ini akan tetap tersimpan di transaksi, tapi anggota akan dihapus dari daftar.</div>
+    <div class="btnrow">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmDeleteMember('${id}')">Hapus</button>
+    </div>
+  `);
+}
+function confirmDeleteMember(id){
+  DATA.members = DATA.members.filter(m=>m.id!==id);
+  saveData(); closeModal();
+  showToast('Anggota dihapus');
+  renderAnggota(); renderBeranda();
+}
+
+/* ============================== TRANSAKSI ============================== */
+function renderTransaksi(){
+  let list = [...DATA.transactions].sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id));
+  if(txFilter==='in') list = list.filter(t=>t.type==='in');
+  if(txFilter==='out') list = list.filter(t=>t.type==='out');
+
+  document.getElementById('view-transaksi').innerHTML = `
+    <h1 class="view-title">Transaksi</h1>
+    <p class="view-sub">Semua catatan pemasukan dan pengeluaran kas</p>
+
+    <div class="seg">
+      <button class="${txFilter==='all'?'active':''}" onclick="txFilter='all'; renderTransaksi();">Semua</button>
+      <button class="${txFilter==='in'?'active':''}" onclick="txFilter='in'; renderTransaksi();">Masuk</button>
+      <button class="${txFilter==='out'?'active':''}" onclick="txFilter='out'; renderTransaksi();">Keluar</button>
+    </div>
+
+    <button class="btn btn-primary" style="margin-bottom:14px;" onclick="openTxModal()">+ Catat Transaksi</button>
+
+    <div class="card">
+      ${list.length===0 ? emptyState('📭','Belum ada transaksi','Transaksi yang kamu catat akan muncul di sini') :
+        list.map(t => `<div style="position:relative;" onclick="openTxDetail('${t.id}')" >${txRowHtml(t)}</div>`).join('')}
+    </div>
+  `;
+}
+function openTxModal(){
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Catat Transaksi</div>
+    <div class="modal-sub">Tambahkan pemasukan atau pengeluaran kas</div>
+    <div class="seg" id="txTypeSeg">
+      <button type="button" class="active" data-t="in" onclick="setTxType('in')">Pemasukan</button>
+      <button type="button" data-t="out" onclick="setTxType('out')">Pengeluaran</button>
+    </div>
+    <div class="field prefix-wrap">
+      <label>Jumlah</label>
+      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="txAmount" placeholder="0"></div>
+    </div>
+    <div class="field"><label>Keterangan</label><input type="text" id="txNote" placeholder="Contoh: Beli konsumsi rapat"></div>
+    <div class="field"><label>Tanggal</label><input type="date" id="txDate" value="${todayISO()}"></div>
+    <button class="btn btn-primary" onclick="saveTx()">Simpan Transaksi</button>
+  `);
+  window._txType = 'in';
+}
+function setTxType(t){
+  window._txType = t;
+  document.querySelectorAll('#txTypeSeg button').forEach(b=>b.classList.toggle('active', b.dataset.t===t));
+}
+function saveTx(){
+  const amount = parseInt(document.getElementById('txAmount').value, 10);
+  const note = document.getElementById('txNote').value.trim();
+  const date = document.getElementById('txDate').value || todayISO();
+  if(!amount || amount<=0){ showToast('Masukkan jumlah yang valid'); return; }
+  DATA.transactions.push({ id: uid(), type: window._txType, amount, date, note: note || (window._txType==='in'?'Pemasukan lain':'Pengeluaran'), category:'lain' });
+  saveData(); closeModal();
+  showToast(window._txType==='in' ? 'Pemasukan dicatat ✓' : 'Pengeluaran dicatat');
+  renderCurrentView(); renderBeranda();
+}
+function openTxDetail(id){
+  const t = DATA.transactions.find(x=>x.id===id);
+  if(!t) return;
+  const member = t.memberId ? DATA.members.find(m=>m.id===t.memberId) : null;
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">${t.type==='in'?'Pemasukan':'Pengeluaran'}</div>
+    <div class="modal-sub">${fmtDate(t.date)}</div>
+    <div class="passbook" style="padding:18px;margin-bottom:16px;">
+      <div class="eyebrow"><span>JUMLAH</span></div>
+      <div class="saldo num" style="font-size:28px;">${t.type==='in'?'+':'-'}${rupiah(t.amount)}</div>
+    </div>
+    <div class="settings-row"><div class="lbl">Keterangan</div><div class="sub" style="text-align:right;max-width:60%;">${escapeHtml(t.note||'-')}</div></div>
+    ${member ? `<div class="settings-row"><div class="lbl">Anggota</div><div class="sub">${escapeHtml(member.name)}</div></div>` : ''}
+    ${t.period ? `<div class="settings-row"><div class="lbl">Periode</div><div class="sub">${MONTHS_FULL[parseInt(t.period.slice(5,7))-1]} ${t.period.slice(0,4)}</div></div>` : ''}
+    <button class="btn btn-danger" style="margin-top:16px;" onclick="deleteTx('${t.id}')">Hapus Transaksi</button>
+  `);
+}
+function deleteTx(id){
+  DATA.transactions = DATA.transactions.filter(t=>t.id!==id);
+  saveData(); closeModal();
+  showToast('Transaksi dihapus');
+  renderCurrentView(); renderBeranda();
+}
+
+/* ============================== PENGATURAN ============================== */
+function renderPengaturan(){
+  document.getElementById('view-pengaturan').innerHTML = `
+    <h1 class="view-title">Pengaturan</h1>
+    <p class="view-sub">Sesuaikan informasi kas kamu</p>
+
+    <div class="card">
+      <div class="field" style="margin-bottom:12px;"><label>Nama Kas / Organisasi</label><input type="text" id="setOrgName" value="${escapeHtml(DATA.orgName)}"></div>
+      <div class="field prefix-wrap" style="margin-bottom:6px;"><label>Iuran Bulanan Default</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setDue" value="${DATA.defaultDue}"></div></div>
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="saveSettings()">Simpan Pengaturan</button>
+    </div>
+
+    <div class="card">
+      <div class="settings-row"><div><div class="lbl">Data tersimpan otomatis</div><div class="sub">Semua perubahan langsung tersimpan permanen</div></div><span class="chip">Aktif</span></div>
+      <div class="settings-row"><div><div class="lbl">Berbagi data</div><div class="sub">Data ini dapat dilihat siapa saja yang membuka halaman ini</div></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Ringkasan Data</div>
+      <div class="settings-row"><div class="lbl">Total Anggota</div><div class="sub">${DATA.members.length} orang</div></div>
+      <div class="settings-row"><div class="lbl">Total Transaksi</div><div class="sub">${DATA.transactions.length} catatan</div></div>
+    </div>
+  `;
+}
+function saveSettings(){
+  const name = document.getElementById('setOrgName').value.trim();
+  const due = parseInt(document.getElementById('setDue').value, 10);
+  if(name) DATA.orgName = name;
+  if(due>0) DATA.defaultDue = due;
+  saveData();
+  showToast('Pengaturan disimpan');
+  document.getElementById('orgNameDisplay').textContent = DATA.orgName;
+  document.getElementById('orgInitial').textContent = DATA.orgName[0]?.toUpperCase() || 'K';
+  renderBeranda();
+}
+
+/* ============================== MODAL ============================== */
+function renderModal(innerHtml){
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+      <div class="modal-box">${innerHtml}</div>
+    </div>`;
+  requestAnimationFrame(()=> document.getElementById('modalOverlay').classList.add('show'));
+}
+function closeModal(){
+  const ov = document.getElementById('modalOverlay');
+  if(!ov) return;
+  ov.classList.remove('show');
+  setTimeout(()=>{ document.getElementById('modalRoot').innerHTML=''; }, 250);
+}
+
+/* ============================== INIT ============================== */
+document.getElementById('fabAdd').addEventListener('click', () => {
+  if(currentView === 'anggota') openMemberModal();
+  else openTxModal();
+});
+
+async function init(){
+  await loadData();
+  document.getElementById('orgNameDisplay').textContent = DATA.orgName;
+  document.getElementById('orgInitial').textContent = DATA.orgName[0]?.toUpperCase() || 'K';
+  renderNav();
+  showView('beranda');
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  subscribeRealtime();
+}
+init();
+</script>
+</body>
+</html>
