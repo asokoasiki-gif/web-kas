@@ -243,7 +243,16 @@
   .mcell.paid{border-style:solid; border-color:var(--ink-light); background:#E4F2E7;}
   .mcell.paid .mn{color:var(--ink-light);}
   .mcell.future{opacity:0.55;}
+  .mcell.partial{border-style:solid; border-color:var(--gold); background:#FBF0DA;}
+  .mcell.partial .mn{color:#8A5A17;}
+  .mcell.overdue{border-style:solid; border-color:var(--rust); background:#FBEBE9;}
+  .mcell.overdue .mn{color:var(--rust);}
   .mcell:active{transform:scale(0.94);}
+  .mcell:not(.clickable){cursor:default;}
+
+  .tunggakan-chip{font-family:'Space Mono',monospace; font-weight:700; font-size:12.5px; padding:4px 10px; border-radius:20px;}
+  .tunggakan-chip.zero{background:var(--sage); color:var(--ink-light);}
+  .tunggakan-chip.owe{background:#F6E4E1; color:var(--rust);}
   .member-actions{display:flex; gap:8px; padding:0 14px 14px;}
   .link-btn{background:none;border:none;font-size:12px;font-weight:700;color:var(--ink-light);cursor:pointer;font-family:inherit;padding:0;}
   .link-btn.danger{color:var(--rust);}
@@ -351,6 +360,7 @@
     <main class="main">
       <section class="view" id="view-beranda"></section>
       <section class="view" id="view-anggota"></section>
+      <section class="view" id="view-mingguan"></section>
       <section class="view" id="view-transaksi"></section>
       <section class="view" id="view-pengaturan"></section>
     </main>
@@ -372,8 +382,8 @@
    3. Ambil Project URL & anon public key di Settings > API
    4. Tempel di bawah ini
    ==================================================================== */
-const SUPABASE_URL = 'https://plsoletujbxhheiyofss.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_qAiVSmkrDhAck03LaSVncA__fgVvULm'; 
+const SUPABASE_URL = 'https://xxxxxxxxxxxx.supabase.co';
+const SUPABASE_ANON_KEY = 'PASTE_ANON_PUBLIC_KEY_DI_SINI';
 const ROW_ID = 'main';
 
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -397,6 +407,7 @@ function defaultData(){
   return {
     orgName: 'Kas Bersama',
     defaultDue: 20000,
+    weeklyDue: 5000,
     members: [],
     transactions: []
   };
@@ -478,12 +489,14 @@ function showToast(msg){
 const NAV_ITEMS = [
   { id:'beranda', label:'Beranda', icon: iconHome },
   { id:'anggota', label:'Anggota', icon: iconUsers },
+  { id:'mingguan', label:'Mingguan', icon: iconCalendar },
   { id:'transaksi', label:'Transaksi', icon: iconList },
   { id:'pengaturan', label:'Atur', icon: iconGear },
 ];
 function iconHome(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>'; }
 function iconUsers(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>'; }
 function iconList(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>'; }
+function iconCalendar(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>'; }
 function iconGear(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>'; }
 
 function renderNav(){
@@ -507,6 +520,7 @@ function showView(id){
 function renderCurrentView(){
   if(currentView==='beranda') renderBeranda();
   else if(currentView==='anggota') renderAnggota();
+  else if(currentView==='mingguan') renderMingguan();
   else if(currentView==='transaksi') renderTransaksi();
   else if(currentView==='pengaturan') renderPengaturan();
 }
@@ -595,7 +609,7 @@ function emptyState(glyph, title, desc){
 }
 function txRowHtml(tr){
   const member = tr.memberId ? DATA.members.find(m=>m.id===tr.memberId) : null;
-  const title = member ? (tr.category==='iuran' ? 'Iuran — ' + member.name : tr.note || member.name) : (tr.note || (tr.type==='in'?'Pemasukan':'Pengeluaran'));
+  const title = member ? (tr.category==='iuran' ? 'Iuran — ' + member.name : tr.category==='cicilan' ? 'Cicilan tunggakan — ' + member.name : tr.note || member.name) : (tr.note || (tr.type==='in'?'Pemasukan':'Pengeluaran'));
   return `
     <div class="txrow">
       <div class="txicon ${tr.type}">${tr.type==='in' ? '↓' : '↑'}</div>
@@ -706,7 +720,7 @@ function saveMember(id){
     const m = DATA.members.find(x=>x.id===id); m.name = name;
     showToast('Nama anggota diperbarui');
   } else {
-    DATA.members.push({ id: uid(), name, addedAt: todayISO() });
+    DATA.members.push({ id: uid(), name, addedAt: todayISO(), startDate: todayISO() });
     showToast('Anggota ditambahkan');
   }
   saveData(); closeModal(); renderAnggota(); renderBeranda();
@@ -728,6 +742,154 @@ function confirmDeleteMember(id){
   saveData(); closeModal();
   showToast('Anggota dihapus');
   renderAnggota(); renderBeranda();
+}
+
+/* ============================== MINGGUAN (Tunggakan / Arrears) ============================== */
+// Minggu ke-1 dimulai sejak startDate (default: tanggal anggota ditambahkan).
+// Setiap minggu yang lewat menambah tagihan sebesar weeklyDue.
+// Semua cicilan (transaksi kategori 'cicilan') otomatis mengurangi tunggakan.
+function weeksElapsedFor(m){
+  const start = new Date((m.startDate || m.addedAt) + 'T00:00:00');
+  const today = new Date(todayISO() + 'T00:00:00');
+  const days = Math.max(0, Math.floor((today - start) / (1000*60*60*24)));
+  return Math.floor(days / 7) + 1; // minggu saat startDate dihitung Minggu 1
+}
+function cicilanTotalFor(memberId){
+  return DATA.transactions
+    .filter(t => t.type==='in' && t.category==='cicilan' && t.memberId===memberId)
+    .reduce((s,t)=>s+t.amount, 0);
+}
+function tunggakanFor(m){
+  const expected = weeksElapsedFor(m) * DATA.weeklyDue;
+  const paid = cicilanTotalFor(m.id);
+  return Math.max(0, expected - paid);
+}
+function weeklyGridHtml(m){
+  const weeks = weeksElapsedFor(m);
+  const paidTotal = cicilanTotalFor(m.id);
+  const due = DATA.weeklyDue || 1;
+  const fullWeeksPaid = Math.floor(paidTotal / due);
+  const remainder = paidTotal - fullWeeksPaid * due;
+  const startIdx = Math.max(1, weeks - 15); // tampilkan maksimal 16 minggu terakhir
+  let cells = '';
+  for(let i=startIdx; i<=weeks; i++){
+    let state = 'overdue';
+    let icon = '·';
+    if(i <= fullWeeksPaid){ state='paid'; icon='✓'; }
+    else if(i === fullWeeksPaid+1 && remainder>0){ state='partial'; icon='½'; }
+    cells += `<div class="mcell ${state}"><div class="mn">M${i}</div><div class="mi">${icon}</div></div>`;
+  }
+  return `<div class="member-grid">${cells}</div>${startIdx>1 ? `<div style="padding:0 14px 10px;font-size:11px;color:var(--muted);">Menampilkan 16 minggu terakhir dari total ${weeks} minggu berjalan</div>` : ''}`;
+}
+function renderMingguan(){
+  const withWeeks = DATA.members.map(m => ({ m, weeks: weeksElapsedFor(m), tunggakan: tunggakanFor(m) }));
+  const totalTunggakan = withWeeks.reduce((s,x)=>s+x.tunggakan, 0);
+  const nunggakCount = withWeeks.filter(x=>x.tunggakan>0).length;
+  const sorted = [...withWeeks].sort((a,b)=> b.tunggakan - a.tunggakan);
+
+  document.getElementById('view-mingguan').innerHTML = `
+    <h1 class="view-title">Tunggakan Mingguan</h1>
+    <p class="view-sub">Dihitung otomatis sejak tanggal masing-masing anggota didaftarkan · Rp${DATA.weeklyDue.toLocaleString('id-ID')}/minggu</p>
+
+    <div class="grid2" style="margin-bottom:14px;">
+      <div class="kpi"><div class="kn" style="color:${totalTunggakan?'var(--rust)':'var(--ink-light)'}">${rupiah(totalTunggakan)}</div><div class="kl">Total Tunggakan</div></div>
+      <div class="kpi"><div class="kn">${nunggakCount}</div><div class="kl">Orang Masih Nunggak</div></div>
+    </div>
+
+    <div id="mingguanList">
+      ${sorted.length===0 ? emptyState('🗓️','Belum ada anggota','Tambahkan anggota di tab Anggota dulu, nanti otomatis muncul di sini') :
+        sorted.map(x => mingguanCardHtml(x.m)).join('')}
+    </div>
+  `;
+}
+function mingguanCardHtml(m){
+  const isOpen = openMemberId === ('w-' + m.id);
+  const weeks = weeksElapsedFor(m);
+  const tunggakan = tunggakanFor(m);
+  return `
+    <div class="member-card ${isOpen?'open':''}" id="mc-w-${m.id}">
+      <div class="member-head" onclick="toggleWeeklyOpen('${m.id}')">
+        <div class="avatar">${initials(m.name)}</div>
+        <div class="member-meta">
+          <div class="nm">${escapeHtml(m.name)}</div>
+          <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}</div>
+        </div>
+        <span class="tunggakan-chip ${tunggakan>0?'owe':'zero'}">${tunggakan>0 ? rupiah(tunggakan) : 'Lunas'}</span>
+        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+      <div class="member-body">
+        ${weeklyGridHtml(m)}
+        <div class="member-actions">
+          <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
+          <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
+        </div>
+      </div>
+    </div>`;
+}
+function toggleWeeklyOpen(id){
+  const key = 'w-' + id;
+  openMemberId = (openMemberId === key) ? null : key;
+  renderMingguan();
+}
+function openCicilanModal(memberId){
+  const m = DATA.members.find(x=>x.id===memberId);
+  const tunggakan = tunggakanFor(m);
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Catat Cicilan</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · Sisa tunggakan saat ini: ${rupiah(tunggakan)}</div>
+    <div class="field prefix-wrap">
+      <label>Jumlah Dibayar</label>
+      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="cicilanAmount" placeholder="0"></div>
+    </div>
+    <div class="field"><label>Catatan (opsional)</label><input type="text" id="cicilanNote" placeholder="Contoh: Bayar cicilan minggu ini"></div>
+    <div class="field"><label>Tanggal</label><input type="date" id="cicilanDate" value="${todayISO()}"></div>
+    <button class="btn btn-primary" onclick="saveCicilan('${memberId}')">Simpan Pembayaran</button>
+  `);
+}
+function saveCicilan(memberId){
+  const amount = parseInt(document.getElementById('cicilanAmount').value, 10);
+  const note = document.getElementById('cicilanNote').value.trim();
+  const date = document.getElementById('cicilanDate').value || todayISO();
+  if(!amount || amount<=0){ showToast('Masukkan jumlah yang valid'); return; }
+  DATA.transactions.push({ id: uid(), type:'in', amount, date, note: note || 'Cicilan tunggakan', memberId, category:'cicilan' });
+  saveData(); closeModal();
+  showToast('Cicilan dicatat, tunggakan berkurang ✓');
+  renderMingguan(); renderBeranda();
+}
+function openStartDateModal(memberId){
+  const m = DATA.members.find(x=>x.id===memberId);
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Ubah Tanggal Mulai</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · Minggu ke-1 dihitung mulai tanggal ini</div>
+    <div class="field"><label>Tanggal Mulai</label><input type="date" id="startDateInput" value="${m.startDate || m.addedAt}"></div>
+    <button class="btn btn-primary" onclick="saveStartDate('${memberId}')">Simpan</button>
+  `);
+}
+function saveStartDate(memberId){
+  const val = document.getElementById('startDateInput').value;
+  if(!val){ showToast('Pilih tanggal yang valid'); return; }
+  const m = DATA.members.find(x=>x.id===memberId);
+  m.startDate = val;
+  saveData(); closeModal();
+  showToast('Tanggal mulai diperbarui');
+  renderMingguan();
+}
+function openQuickCicilanPicker(){
+  const withT = DATA.members.map(m=>({m, tunggakan: tunggakanFor(m)})).sort((a,b)=>b.tunggakan-a.tunggakan);
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Catat Cicilan</div>
+    <div class="modal-sub">Pilih anggota yang membayar</div>
+    ${withT.length===0 ? emptyState('👥','Belum ada anggota','Tambahkan anggota dulu di tab Anggota') :
+      withT.map(x => `
+        <div class="txrow" style="cursor:pointer;" onclick="closeModal(); openCicilanModal('${x.m.id}');">
+          <div class="avatar" style="width:34px;height:34px;font-size:13px;">${initials(x.m.name)}</div>
+          <div class="txinfo"><div class="t1">${escapeHtml(x.m.name)}</div></div>
+          <span class="tunggakan-chip ${x.tunggakan>0?'owe':'zero'}">${x.tunggakan>0?rupiah(x.tunggakan):'Lunas'}</span>
+        </div>`).join('')}
+  `);
 }
 
 /* ============================== TRANSAKSI ============================== */
@@ -820,7 +982,8 @@ function renderPengaturan(){
 
     <div class="card">
       <div class="field" style="margin-bottom:12px;"><label>Nama Kas / Organisasi</label><input type="text" id="setOrgName" value="${escapeHtml(DATA.orgName)}"></div>
-      <div class="field prefix-wrap" style="margin-bottom:6px;"><label>Iuran Bulanan Default</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setDue" value="${DATA.defaultDue}"></div></div>
+      <div class="field prefix-wrap" style="margin-bottom:14px;"><label>Iuran Bulanan Default</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setDue" value="${DATA.defaultDue}"></div></div>
+      <div class="field prefix-wrap" style="margin-bottom:6px;"><label>Iuran per Minggu (untuk tab Mingguan)</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setWeeklyDue" value="${DATA.weeklyDue}"></div></div>
       <button class="btn btn-primary" style="margin-top:8px;" onclick="saveSettings()">Simpan Pengaturan</button>
     </div>
 
@@ -839,8 +1002,10 @@ function renderPengaturan(){
 function saveSettings(){
   const name = document.getElementById('setOrgName').value.trim();
   const due = parseInt(document.getElementById('setDue').value, 10);
+  const weeklyDue = parseInt(document.getElementById('setWeeklyDue').value, 10);
   if(name) DATA.orgName = name;
   if(due>0) DATA.defaultDue = due;
+  if(weeklyDue>0) DATA.weeklyDue = weeklyDue;
   saveData();
   showToast('Pengaturan disimpan');
   document.getElementById('orgNameDisplay').textContent = DATA.orgName;
@@ -866,6 +1031,7 @@ function closeModal(){
 /* ============================== INIT ============================== */
 document.getElementById('fabAdd').addEventListener('click', () => {
   if(currentView === 'anggota') openMemberModal();
+  else if(currentView === 'mingguan') openQuickCicilanPicker();
   else openTxModal();
 });
 
