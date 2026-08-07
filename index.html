@@ -823,6 +823,7 @@ function mingguanCardHtml(m){
       <div class="member-body">
         ${weeklyGridHtml(m)}
         <div class="member-actions">
+          ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
           <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
           <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
         </div>
@@ -860,6 +861,15 @@ function saveCicilan(memberId){
   showToast('Cicilan dicatat, tunggakan berkurang ✓');
   renderMingguan(); renderBeranda();
 }
+function markLunas(memberId){
+  const m = DATA.members.find(x=>x.id===memberId);
+  const tunggakan = tunggakanFor(m);
+  if(tunggakan<=0){ showToast('Sudah lunas'); return; }
+  DATA.transactions.push({ id: uid(), type:'in', amount: tunggakan, date: todayISO(), note:'Pelunasan tunggakan', memberId, category:'cicilan' });
+  saveData();
+  showToast('Lunas! Tunggakan ' + rupiah(tunggakan) + ' dibayar ✓');
+  renderMingguan(); renderBeranda();
+}
 function openStartDateModal(memberId){
   const m = DATA.members.find(x=>x.id===memberId);
   renderModal(`
@@ -886,12 +896,14 @@ function openQuickCicilanPicker(){
     <div class="modal-title">Catat Cicilan</div>
     <div class="modal-sub">Pilih anggota yang membayar</div>
     ${withT.length===0 ? emptyState('👥','Belum ada anggota','Tambahkan anggota dulu di tab Anggota') :
-      withT.map(x => `
-        <div class="txrow" style="cursor:pointer;" onclick="closeModal(); openCicilanModal('${x.m.id}');">
-          <div class="avatar" style="width:34px;height:34px;font-size:13px;">${initials(x.m.name)}</div>
-          <div class="txinfo"><div class="t1">${escapeHtml(x.m.name)}</div></div>
-          <span class="tunggakan-chip ${x.tunggakan>0?'owe':'zero'}">${x.tunggakan>0?rupiah(x.tunggakan):'Lunas'}</span>
-        </div>`).join('')}
+     withT.map(x => `
+  <div class="txrow">
+    <div class="avatar" style="width:34px;height:34px;font-size:13px;">${initials(x.m.name)}</div>
+    <div class="txinfo"><div class="t1">${escapeHtml(x.m.name)}</div></div>
+    <span class="tunggakan-chip ${x.tunggakan>0?'owe':'zero'}">${x.tunggakan>0?rupiah(x.tunggakan):'Lunas'}</span>
+    ${x.tunggakan>0 ? `<button class="link-btn" style="margin-left:8px;" onclick="closeModal(); markLunas('${x.m.id}');">Lunas</button>` : ''}
+    <button class="link-btn" style="margin-left:8px;" onclick="closeModal(); openCicilanModal('${x.m.id}');">Cicil</button>
+  </div>`).join('')}
   `);
 }
 
