@@ -681,8 +681,10 @@ function memberCardHtml(m){
       <div class="member-body">
         <div class="member-grid">${cells}</div>
         <div class="member-actions">
-          <button class="link-btn" onclick="editMember('${m.id}')">Ubah nama</button>
-          <button class="link-btn danger" onclick="deleteMember('${m.id}')">Hapus anggota</button>
+          ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
+          <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
+          <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
+          <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
         </div>
       </div>
     </div>`;
@@ -868,6 +870,29 @@ function markLunas(memberId){
   DATA.transactions.push({ id: uid(), type:'in', amount: tunggakan, date: todayISO(), note:'Pelunasan tunggakan', memberId, category:'cicilan' });
   saveData();
   showToast('Lunas! Tunggakan ' + rupiah(tunggakan) + ' dibayar ✓');
+  renderMingguan(); renderBeranda();
+}
+function batalkanTerakhir(memberId){
+  const m = DATA.members.find(x=>x.id===memberId);
+  const txMember = DATA.transactions
+    .filter(t => t.memberId===memberId && t.type==='in' && (t.category==='cicilan'))
+    .sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id));
+  const last = txMember[0];
+  if(!last){ showToast('Belum ada pembayaran mingguan untuk dibatalkan'); return; }
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Batalkan Pembayaran?</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · ${escapeHtml(last.note||'Pembayaran')} sebesar ${rupiah(last.amount)} pada ${fmtDate(last.date)}</div>
+    <div class="btnrow">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmBatalkan('${last.id}')">Ya, Hapus</button>
+    </div>
+  `);
+}
+function confirmBatalkan(txId){
+  DATA.transactions = DATA.transactions.filter(t=>t.id!==txId);
+  saveData(); closeModal();
+  showToast('Pembayaran dibatalkan');
   renderMingguan(); renderBeranda();
 }
 function openStartDateModal(memberId){
