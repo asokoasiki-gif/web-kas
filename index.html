@@ -382,11 +382,15 @@
    3. Ambil Project URL & anon public key di Settings > API
    4. Tempel di bawah ini
    ==================================================================== */
+/* ============================== KONEKSI SUPABASE ============================== */
 const SUPABASE_URL = 'https://plsoletujbxhheiyofss.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBsc29sZXR1amJ4aGhlaXlvZnNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwNzA0MjIsImV4cCI6MjEwMTY0NjQyMn0.h9_rc8TK6iwJvqneV2GbOoC2FEawFoSousJKSbnADks';
 const ROW_ID = 'main';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+if (!window.__kasClient) {
+  window.__kasClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+const db = window.__kasClient;
 
 /* ============================== DATA LAYER ============================== */
 const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -415,11 +419,11 @@ function defaultData(){
 
 async function loadData(){
   try{
-    const { data, error } = await supabase.from('kas_store').select('payload').eq('id', ROW_ID).single();
+    const { data, error } = await db.from('kas_store').select('payload').eq('id', ROW_ID).single();
     if(error && error.code === 'PGRST116'){
       // Belum ada baris — buat baris awal
       DATA = defaultData();
-      await supabase.from('kas_store').insert({ id: ROW_ID, payload: DATA });
+      await db.from('kas_store').insert({ id: ROW_ID, payload: DATA });
     } else if(error){
       throw error;
     } else {
@@ -437,7 +441,7 @@ function saveData(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
     try{
-      const { error } = await supabase.from('kas_store')
+      const { error } = await db.from('kas_store')
         .upsert({ id: ROW_ID, payload: DATA, updated_at: new Date().toISOString() });
       if(error) throw error;
     } catch(e){
@@ -447,10 +451,9 @@ function saveData(){
   }, 250);
 }
 
-// Sinkronisasi real-time: jika ada yang mengubah data dari perangkat lain,
-// tampilan ini otomatis ikut ter-update tanpa perlu refresh.
+// Sinkronisasi real-time
 function subscribeRealtime(){
-  supabase.channel('kas_store_sync')
+  db.channel('kas_store_sync')
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'kas_store', filter: `id=eq.${ROW_ID}` },
       (payload) => {
         DATA = Object.assign(defaultData(), payload.new.payload);
