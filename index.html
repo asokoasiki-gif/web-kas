@@ -678,13 +678,11 @@ function memberCardHtml(m){
         </div>
         <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </div>
-      <div class="member-body">
+     <div class="member-body">
         <div class="member-grid">${cells}</div>
         <div class="member-actions">
-          ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
-          <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
-          <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
-          <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
+          <button class="link-btn" onclick="editMember('${m.id}')">Ubah nama</button>
+          <button class="link-btn danger" onclick="deleteMember('${m.id}')">Hapus anggota</button>
         </div>
       </div>
     </div>`;
