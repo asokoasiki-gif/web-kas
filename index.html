@@ -681,8 +681,10 @@ function memberCardHtml(m){
      <div class="member-body">
         <div class="member-grid">${cells}</div>
         <div class="member-actions">
-          <button class="link-btn" onclick="editMember('${m.id}')">Ubah nama</button>
-          <button class="link-btn danger" onclick="deleteMember('${m.id}')">Hapus anggota</button>
+          ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
+          <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
+          <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
+          <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
         </div>
       </div>
     </div>`;
