@@ -556,6 +556,7 @@ function checkPin(){
   if(pinInput === DATA.pin){
     document.getElementById('lockScreen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
+    document.removeEventListener('keydown', handlePinKeydown);
   } else {
     document.getElementById('lockError').textContent = 'PIN salah, coba lagi';
     pinInput = '';
@@ -567,6 +568,15 @@ function showLockScreen(){
   renderKeypad();
   renderPinDots();
   document.getElementById('lockScreen').style.display = 'flex';
+  document.addEventListener('keydown', handlePinKeydown);
+}
+function handlePinKeydown(e){
+  if(document.getElementById('lockScreen').style.display !== 'flex') return;
+  if(e.key >= '0' && e.key <= '9'){
+    pinPress(e.key);
+  } else if(e.key === 'Backspace'){
+    pinBackspace();
+  }
 }
 
 /* ============================== NAV ============================== */
