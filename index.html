@@ -607,7 +607,7 @@ function enterApp(viewerMode){
   const settingsBtn = document.getElementById('settingsBtn');
   if(settingsBtn) settingsBtn.style.display = viewerMode ? 'none' : '';
   renderNav();
-  renderCurrentView();
+  showView(currentView);
 }
 function showLockScreen(){
   document.getElementById('roleChoice').style.display = 'flex';
