@@ -732,6 +732,7 @@ function renderBeranda(){
   `;
 }
 function quickMark(memberId){
+  if(isViewer) return;
   const period = currentPeriod();
   DATA.transactions.push({ id: uid(), type:'in', amount: DATA.defaultDue, date: todayISO(), note:'Iuran bulanan', memberId, period, category:'iuran' });
   saveData();
@@ -791,11 +792,12 @@ function memberCardHtml(m){
   const totalPaid = paidTx.reduce((s,t)=>s+t.amount,0);
   const paidThisYear = new Set(paidTx.filter(t=>t.period && t.period.startsWith(String(gridYear))).map(t=>t.period));
   const curPeriod = currentPeriod();
-  const cells = MONTHS.map((mn,idx) => {
+ const cells = MONTHS.map((mn,idx) => {
     const period = gridYear + '-' + String(idx+1).padStart(2,'0');
     const paid = paidThisYear.has(period);
     const future = period > curPeriod;
-    return `<div class="mcell ${paid?'paid':''} ${future && !paid?'future':''}" onclick="toggleMonth('${m.id}','${period}')">
+    const clickAttr = isViewer ? '' : `onclick="toggleMonth('${m.id}','${period}')"`;
+    return `<div class="mcell ${paid?'paid':''} ${future && !paid?'future':''}" ${clickAttr}>
       <div class="mn">${mn}</div><div class="mi">${paid ? '✓' : '·'}</div>
     </div>`;
   }).join('');
@@ -824,6 +826,7 @@ function toggleMemberOpen(id){
   renderAnggota();
 }
 function toggleMonth(memberId, period){
+  if(isViewer) return;
   const existing = DATA.transactions.find(t => t.type==='in' && t.memberId===memberId && t.period===period);
   if(existing){
     DATA.transactions = DATA.transactions.filter(t => t.id !== existing.id);
@@ -849,6 +852,7 @@ function openMemberModal(existing){
 }
 function editMember(id){ openMemberModal(DATA.members.find(m=>m.id===id)); }
 function saveMember(id){
+  if(isViewer) return;
   const name = document.getElementById('mName').value.trim();
   if(!name){ showToast('Nama tidak boleh kosong'); return; }
   if(id){
@@ -873,6 +877,7 @@ function deleteMember(id){
   `);
 }
 function confirmDeleteMember(id){
+  if(isViewer) return;
   DATA.members = DATA.members.filter(m=>m.id!==id);
   saveData(); closeModal();
   showToast('Anggota dihapus');
@@ -987,6 +992,7 @@ function openCicilanModal(memberId){
   `);
 }
 function saveCicilan(memberId){
+  if(isViewer) return;
   const amount = parseInt(document.getElementById('cicilanAmount').value, 10);
   const note = document.getElementById('cicilanNote').value.trim();
   const date = document.getElementById('cicilanDate').value || todayISO();
@@ -997,6 +1003,7 @@ function saveCicilan(memberId){
   renderMingguan(); renderBeranda();
 }
 function markLunas(memberId){
+  if(isViewer) return;
   const m = DATA.members.find(x=>x.id===memberId);
   const tunggakan = tunggakanFor(m);
   if(tunggakan<=0){ showToast('Sudah lunas'); return; }
@@ -1023,6 +1030,7 @@ function batalkanTerakhir(memberId){
   `);
 }
 function confirmBatalkan(txId){
+  if(isViewer) return;
   DATA.transactions = DATA.transactions.filter(t=>t.id!==txId);
   saveData(); closeModal();
   showToast('Pembayaran dibatalkan');
@@ -1039,6 +1047,7 @@ function openStartDateModal(memberId){
   `);
 }
 function saveStartDate(memberId){
+  if(isViewer) return;
   const val = document.getElementById('startDateInput').value;
   if(!val){ showToast('Pilih tanggal yang valid'); return; }
   const m = DATA.members.find(x=>x.id===memberId);
@@ -1061,6 +1070,7 @@ function saveStartDate(memberId){
   `);
 }
 function saveInitialDebt(memberId){
+  if(isViewer) return;
   const amount = parseInt(document.getElementById('initialDebtAmount').value, 10);
   const m = DATA.members.find(x=>x.id===memberId);
   m.initialDebt = (isNaN(amount) || amount<0) ? 0 : amount;
@@ -1285,6 +1295,7 @@ function setTxType(t){
   document.querySelectorAll('#txTypeSeg button').forEach(b=>b.classList.toggle('active', b.dataset.t===t));
 }
 function saveTx(){
+  if(isViewer) return;
   const amount = parseInt(document.getElementById('txAmount').value, 10);
   const note = document.getElementById('txNote').value.trim();
   const date = document.getElementById('txDate').value || todayISO();
@@ -1313,6 +1324,7 @@ function openTxDetail(id){
   `);
 }
 function deleteTx(id){
+  if(isViewer) return;
   DATA.transactions = DATA.transactions.filter(t=>t.id!==id);
   saveData(); closeModal();
   showToast('Transaksi dihapus');
@@ -1346,6 +1358,7 @@ function renderPengaturan(){
   `;
 }
 function saveSettings(){
+  if(isViewer) return;
   const name = document.getElementById('setOrgName').value.trim();
   const due = parseInt(document.getElementById('setDue').value, 10);
   const weeklyDue = parseInt(document.getElementById('setWeeklyDue').value, 10);
