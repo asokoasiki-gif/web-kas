@@ -330,7 +330,28 @@
 
   .kpi{background:var(--white); border:1px solid var(--line); border-radius:var(--radius-md); padding:14px;}
   .kpi .kn{font-family:'Space Mono',monospace; font-weight:700; font-size:19px;}
-  .kpi .kl{font-size:11.5px; color:var(--muted); margin-top:4px; font-weight:600;}
+   .kpi .kl{font-size:11.5px; color:var(--muted); margin-top:4px; font-weight:600;}
+  
+    #lockScreen{
+      position:fixed; inset:0; z-index:998; display:none;
+      background:linear-gradient(150deg, var(--ink) 0%, var(--ink-light) 100%);
+      flex-direction:column; align-items:center; justify-content:center; padding:24px;
+      color:var(--paper);
+    }
+    #lockScreen .lockMark{font-family:'Fraunces',serif; font-size:26px; font-weight:700; margin-bottom:6px;}
+    #lockScreen .lockSub{font-size:13px; color:rgba(250,247,240,0.7); margin-bottom:28px;}
+    #lockScreen .pindots{display:flex; gap:14px; margin-bottom:28px;}
+    #lockScreen .pindot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(250,247,240,0.4); transition:all 0.15s;}
+    #lockScreen .pindot.filled{background:var(--gold); border-color:var(--gold);}
+    #lockScreen .keypad{display:grid; grid-template-columns:repeat(3,72px); gap:14px;}
+    #lockScreen .key{
+      width:72px;height:72px;border-radius:50%; border:1px solid rgba(250,247,240,0.25);
+      background:rgba(250,247,240,0.06); color:var(--paper); font-size:24px; font-weight:600;
+      display:flex;align-items:center;justify-content:center; cursor:pointer; font-family:'Fraunces',serif;
+    }
+    #lockScreen .key:active{background:rgba(250,247,240,0.18);}
+    #lockScreen .key.ghost{background:none; border:none; cursor:default;}
+    #lockScreen .lockError{color:#F0B8AE; font-size:12.5px; margin-top:16px; min-height:18px; font-weight:600;}
 </style>
 </head>
 <body>
@@ -339,6 +360,16 @@
   <div class="mark">Buku Kas</div>
   <div class="spinner"></div>
 </div>
+
+<div id="lockScreen">
+  <div class="lockMark">🔒 Buku Kas</div>
+  <div class="lockSub">Masukkan PIN untuk membuka</div>
+  <div class="pindots" id="pindots"></div>
+  <div class="keypad" id="keypad"></div>
+  <div class="lockError" id="lockError"></div>
+</div>
+
+<div id="app">
 
 <div id="app">
   <header class="topbar">
@@ -375,7 +406,7 @@
 <div id="toast"><span class="dot"></span><span id="toastMsg"></span></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 /* ====================================================================
    KONFIGURASI SUPABASE — WAJIB DIISI SEBELUM DEPLOY
@@ -415,6 +446,7 @@ function defaultData(){
     orgName: 'Kas Bersama',
     defaultDue: 20000,
     weeklyDue: 5000,
+    pin: '1009',
     members: [],
     transactions: []
   };
@@ -489,6 +521,54 @@ function showToast(msg){
   t.classList.add('show');
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ============================== PIN LOCK ============================== */
+let pinInput = '';
+function renderKeypad(){
+  const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  document.getElementById('keypad').innerHTML = keys.map(k=>{
+    if(k==='') return '<div class="key ghost"></div>';
+    if(k==='⌫') return `<div class="key" onclick="pinBackspace()">⌫</div>`;
+    return `<div class="key" onclick="pinPress('${k}')">${k}</div>`;
+  }).join('');
+}
+function renderPinDots(){
+  const len = DATA.pin.length;
+  let html = '';
+  for(let i=0;i<len;i++){
+    html += `<div class="pindot ${i<pinInput.length?'filled':''}"></div>`;
+  }
+  document.getElementById('pindots').innerHTML = html;
+}
+function pinPress(digit){
+  if(pinInput.length >= DATA.pin.length) return;
+  pinInput += digit;
+  renderPinDots();
+  document.getElementById('lockError').textContent = '';
+  if(pinInput.length === DATA.pin.length){
+    setTimeout(checkPin, 150);
+  }
+}
+function pinBackspace(){
+  pinInput = pinInput.slice(0,-1);
+  renderPinDots();
+}
+function checkPin(){
+  if(pinInput === DATA.pin){
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    document.getElementById('lockError').textContent = 'PIN salah, coba lagi';
+    pinInput = '';
+    renderPinDots();
+  }
+}
+function showLockScreen(){
+  pinInput = '';
+  renderKeypad();
+  renderPinDots();
+  document.getElementById('lockScreen').style.display = 'flex';
 }
 
 /* ============================== NAV ============================== */
@@ -978,24 +1058,18 @@ function renderLaporan(){
   const { start, end } = getWeekRange(laporanWeekOffset);
   const startISO = toISODate(start);
   const endISO = toISODate(end);
-
-  const weeklyTx = DATA.transactions
-    .filter(t => t.type==='in' && t.category==='cicilan' && t.date>=startISO && t.date<=endISO)
-    .sort((a,b)=> a.date.localeCompare(b.date));
-  const totalMinggu = weeklyTx.reduce((s,t)=>s+t.amount,0);
-
-  const tunggakanList = DATA.members
-    .map(m => ({ m, sisa: tunggakanFor(m) }))
-    .filter(x => x.sisa>0)
-    .sort((a,b)=> b.sisa-a.sisa);
-  const totalTunggakan = tunggakanList.reduce((s,x)=>s+x.sisa,0);
-
   const isSunday = new Date().getDay()===0;
   const rangeLabel = fmtDateShort(start)+' – '+fmtDateShort(end)+' '+end.getFullYear();
 
+  const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
+  const weekTx = DATA.transactions.filter(t=>t.date>=startISO && t.date<=endISO);
+  const totalIn = weekTx.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+  const expenses = weekTx.filter(t=>t.type==='out').sort((a,b)=>a.date.localeCompare(b.date));
+  const totalOut = expenses.reduce((s,t)=>s+t.amount,0);
+
   document.getElementById('view-laporan').innerHTML = `
     <h1 class="view-title">Laporan Mingguan</h1>
-    <p class="view-sub">Unduh laporan iuran mingguan dan tunggakan yang belum dibayar</p>
+    <p class="view-sub">Unduh laporan kas dan tunggakan sebagai PDF</p>
 
     ${isSunday ? `<div class="card" style="background:#FBF0DA;border-color:var(--gold);">
       <div style="font-size:13px;font-weight:700;color:#8A5A17;">🔔 Hari ini Minggu — saatnya download laporan minggu ini!</div>
@@ -1007,54 +1081,114 @@ function renderLaporan(){
       <button onclick="laporanWeekOffset++; renderLaporan();" ${laporanWeekOffset>=0?'disabled style="opacity:0.3;"':''}>›</button>
     </div>
 
-    <button class="btn btn-gold" style="margin-bottom:16px;" onclick="downloadLaporan()">⬇ Download Laporan (PNG)</button>
+    <button class="btn btn-gold" style="margin-bottom:16px;" onclick="downloadLaporan()">⬇ Download Laporan (PDF)</button>
 
-    <div id="laporanCapture" style="background:var(--paper);">
-      <div class="passbook">
-        <div class="eyebrow"><span>LAPORAN MINGGUAN</span><span>${DATA.orgName}</span></div>
-        <div class="saldo num" style="font-size:26px;">${rangeLabel}</div>
-        <div class="split">
-          <div class="stat in"><div class="lbl">Iuran Terkumpul</div><div class="val">${rupiah(totalMinggu)}</div></div>
-          <div class="stat out"><div class="lbl">Total Tunggakan</div><div class="val">${rupiah(totalTunggakan)}</div></div>
-        </div>
+    <div class="card">
+      <div class="card-title">Ringkasan Minggu Ini</div>
+      <div class="grid2">
+        <div class="kpi"><div class="kn" style="color:var(--ink-light);">${rupiah(totalIn)}</div><div class="kl">Pemasukan</div></div>
+        <div class="kpi"><div class="kn" style="color:var(--rust);">${rupiah(totalOut)}</div><div class="kl">Pengeluaran</div></div>
       </div>
+    </div>
 
-      <div class="card">
-        <div class="card-title">Iuran Mingguan Minggu Ini<span class="chip">${weeklyTx.length} transaksi</span></div>
-        ${weeklyTx.length===0 ? emptyState('📭','Belum ada iuran masuk','Belum ada pembayaran mingguan tercatat pada periode ini') :
-          weeklyTx.map(t=>{
-            const mem = t.memberId ? DATA.members.find(x=>x.id===t.memberId) : null;
-            return `<div class="txrow">
-              <div class="txicon in">↓</div>
-              <div class="txinfo"><div class="t1">${mem?escapeHtml(mem.name):'—'}</div><div class="t2">${fmtDate(t.date)} · ${escapeHtml(t.note||'')}</div></div>
-              <div class="txamt in">+${rupiah(t.amount)}</div>
-            </div>`;
-          }).join('')}
-      </div>
+    <div class="card">
+      <div class="card-title">Status Anggota<span class="chip">${sortedMembers.length} orang</span></div>
+      ${sortedMembers.length===0 ? emptyState('👥','Belum ada anggota','Tambahkan anggota dulu di tab Anggota') :
+        sortedMembers.map(m=>{
+          const sisa = tunggakanFor(m);
+          return `<div class="txrow">
+            <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
+            <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
+            ${sisa<=0 ? `<span class="tunggakan-chip zero">✓ Lunas</span>` : `<span class="tunggakan-chip owe">-${rupiah(sisa)}</span>`}
+          </div>`;
+        }).join('')}
+    </div>
 
-      <div class="card">
-        <div class="card-title">Tunggakan Belum Dibayar<span class="chip warn">${tunggakanList.length} orang</span></div>
-        ${tunggakanList.length===0 ? emptyState('✅','Tidak ada tunggakan','Semua anggota lunas sampai minggu ini') :
-          tunggakanList.map(x=>`
-            <div class="txrow">
-              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(x.m.name)}</div>
-              <div class="txinfo"><div class="t1">${escapeHtml(x.m.name)}</div></div>
-              <div class="txamt out">${rupiah(x.sisa)}</div>
-            </div>`).join('')}
-      </div>
+    <div class="card">
+      <div class="card-title">Pengeluaran Minggu Ini<span class="chip warn">${expenses.length} item</span></div>
+      ${expenses.length===0 ? emptyState('📭','Tidak ada pengeluaran','Belum ada pengeluaran tercatat periode ini') :
+        expenses.map(txRowHtml).join('')}
     </div>
   `;
 }
 function downloadLaporan(){
-  const node = document.getElementById('laporanCapture');
-  showToast('Menyiapkan laporan...');
-  html2canvas(node, { backgroundColor:'#FAF7F0', scale:2 }).then(canvas => {
-    const link = document.createElement('a');
-    const { start } = getWeekRange(laporanWeekOffset);
-    link.download = 'laporan-mingguan-' + toISODate(start) + '.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  }).catch(()=> showToast('Gagal membuat laporan, coba lagi'));
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const { start, end } = getWeekRange(laporanWeekOffset);
+  const startISO = toISODate(start);
+  const endISO = toISODate(end);
+  const rangeLabel = fmtDateShort(start)+' – '+fmtDateShort(end)+' '+end.getFullYear();
+  const pageW = 210, marginX = 16;
+  let y = 20;
+
+  // ===== HALAMAN 1: Laporan Kas Mingguan per Anggota =====
+  doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text(DATA.orgName, marginX, y); y+=7;
+  doc.setFontSize(12);
+  doc.text('Laporan Kas Mingguan', marginX, y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(120);
+  doc.text('Periode: '+rangeLabel, marginX, y); y+=4;
+  doc.line(marginX, y, pageW-marginX, y); y+=8;
+  doc.setTextColor(0);
+
+  const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
+  const half = Math.ceil(sortedMembers.length/2);
+  const colLeft = sortedMembers.slice(0,half);
+  const colRight = sortedMembers.slice(half);
+  const col1X = marginX, col2X = pageW/2 + 6;
+  const rowH = 7;
+  let yLeft = y, yRight = y;
+
+  function drawMemberRow(m, x, yy){
+    const sisa = tunggakanFor(m);
+    doc.setFontSize(10);
+    doc.setFont('helvetica','normal'); doc.setTextColor(0);
+    doc.text(m.name.length>28 ? m.name.slice(0,26)+'…' : m.name, x, yy);
+    doc.setFont('helvetica','bold');
+    if(sisa<=0){ doc.setTextColor(45,106,79); doc.text('Lunas', x+62, yy); }
+    else { doc.setTextColor(175,68,56); doc.text('-'+rupiah(sisa), x+62, yy); }
+    doc.setTextColor(0);
+  }
+  colLeft.forEach(m=>{ drawMemberRow(m, col1X, yLeft); yLeft += rowH; });
+  colRight.forEach(m=>{ drawMemberRow(m, col2X, yRight); yRight += rowH; });
+
+  // ===== HALAMAN 2: Pemasukan & Pengeluaran =====
+  doc.addPage();
+  y = 20;
+  doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text(DATA.orgName, marginX, y); y+=7;
+  doc.setFontSize(12);
+  doc.text('Laporan Pemasukan & Pengeluaran', marginX, y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(120);
+  doc.text('Periode: '+rangeLabel, marginX, y); y+=4;
+  doc.line(marginX, y, pageW-marginX, y); y+=10;
+  doc.setTextColor(0);
+
+  const weekTx = DATA.transactions.filter(t=>t.date>=startISO && t.date<=endISO);
+  const totalIn = weekTx.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+  const expenses = weekTx.filter(t=>t.type==='out').sort((a,b)=>a.date.localeCompare(b.date));
+  const totalOut = expenses.reduce((s,t)=>s+t.amount,0);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Pemasukan dari kas: '+rupiah(totalIn), marginX, y); y+=10;
+
+  doc.text('Pengeluaran:', marginX, y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  if(expenses.length===0){
+    doc.text('- Tidak ada pengeluaran periode ini', marginX+4, y); y+=6;
+  } else {
+    expenses.forEach(t=>{
+      doc.text('- '+fmtDate(t.date)+'  '+(t.note||'Pengeluaran')+'  ('+rupiah(t.amount)+')', marginX+4, y);
+      y+=6;
+      if(y>270){ doc.addPage(); y=20; }
+    });
+  }
+  y+=4;
+  doc.setFont('helvetica','bold');
+  doc.text('Total Pengeluaran: '+rupiah(totalOut), marginX, y); y+=8;
+  doc.text('Sisa Kas Minggu Ini: '+rupiah(totalIn-totalOut), marginX, y);
+
+  doc.save('laporan-mingguan-'+startISO+'.pdf');
 }
 /* ============================== TRANSAKSI ============================== */
 function renderTransaksi(){
@@ -1148,6 +1282,7 @@ function renderPengaturan(){
       <div class="field" style="margin-bottom:12px;"><label>Nama Kas / Organisasi</label><input type="text" id="setOrgName" value="${escapeHtml(DATA.orgName)}"></div>
       <div class="field prefix-wrap" style="margin-bottom:14px;"><label>Iuran Bulanan Default</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setDue" value="${DATA.defaultDue}"></div></div>
       <div class="field prefix-wrap" style="margin-bottom:6px;"><label>Iuran per Minggu (untuk tab Mingguan)</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setWeeklyDue" value="${DATA.weeklyDue}"></div></div>
+      <div class="field" style="margin-bottom:6px;"><label>PIN Website (4-6 digit)</label><input type="text" inputmode="numeric" id="setPin" value="${DATA.pin}" maxlength="6"></div>
       <button class="btn btn-primary" style="margin-top:8px;" onclick="saveSettings()">Simpan Pengaturan</button>
     </div>
 
@@ -1167,9 +1302,11 @@ function saveSettings(){
   const name = document.getElementById('setOrgName').value.trim();
   const due = parseInt(document.getElementById('setDue').value, 10);
   const weeklyDue = parseInt(document.getElementById('setWeeklyDue').value, 10);
+  const pin = document.getElementById('setPin').value.trim();
   if(name) DATA.orgName = name;
   if(due>0) DATA.defaultDue = due;
   if(weeklyDue>0) DATA.weeklyDue = weeklyDue;
+  if(pin.length>=4 && /^[0-9]+$/.test(pin)) DATA.pin = pin;
   saveData();
   showToast('Pengaturan disimpan');
   document.getElementById('orgNameDisplay').textContent = DATA.orgName;
@@ -1206,7 +1343,7 @@ async function init(){
   renderNav();
   showView('beranda');
   document.getElementById('loading').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
+  showLockScreen();
   subscribeRealtime();
 }
 init();
