@@ -338,6 +338,7 @@
       flex-direction:column; align-items:center; justify-content:center; padding:24px;
       color:var(--paper);
     }
+    #roleChoice{display:flex; flex-direction:column; align-items:center;}
     #lockScreen .lockMark{font-family:'Fraunces',serif; font-size:26px; font-weight:700; margin-bottom:6px;}
     #lockScreen .lockSub{font-size:13px; color:rgba(250,247,240,0.7); margin-bottom:28px;}
     #lockScreen .pindots{display:flex; gap:14px; margin-bottom:28px;}
@@ -362,11 +363,22 @@
 </div>
 
 <div id="lockScreen">
-  <div class="lockMark">🔒 Buku Kas</div>
-  <div class="lockSub">Masukkan PIN untuk membuka</div>
-  <div class="pindots" id="pindots"></div>
-  <div class="keypad" id="keypad"></div>
-  <div class="lockError" id="lockError"></div>
+  <div id="roleChoice">
+    <div class="lockMark">📒 Buku Kas</div>
+    <div class="lockSub">Masuk sebagai siapa?</div>
+    <div style="display:flex; flex-direction:column; gap:12px; width:220px;">
+      <button class="btn btn-gold" onclick="chooseRole('siswa')">Masuk sebagai Siswa</button>
+      <button class="btn btn-outline" onclick="chooseRole('bendahara')" style="background:rgba(250,247,240,0.08); color:var(--paper); border-color:rgba(250,247,240,0.3);">Masuk sebagai Bendahara</button>
+    </div>
+  </div>
+  <div id="pinEntry" style="display:none; flex-direction:column; align-items:center;">
+    <div class="lockMark">🔒 Bendahara</div>
+    <div class="lockSub">Masukkan PIN untuk membuka</div>
+    <div class="pindots" id="pindots"></div>
+    <div class="keypad" id="keypad"></div>
+    <div class="lockError" id="lockError"></div>
+    <button class="link-btn" style="color:rgba(250,247,240,0.7);margin-top:20px;" onclick="backToRoleChoice()">‹ Kembali</button>
+  </div>
 </div>
 
 <div id="app">
@@ -378,7 +390,7 @@
         <span class="tag">Buku kas digital</span>
       </div>
     </div>
-    <button class="icon-btn" onclick="showView('pengaturan')" aria-label="Pengaturan">
+    <button class="icon-btn" onclick="showView('pengaturan')" aria-label="Pengaturan" id="settingsBtn">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
     </button>
   </header>
@@ -434,6 +446,7 @@ let openMemberId = null;
 let memberSearch = '';
 let txFilter = 'all';
 let laporanWeekOffset = 0;
+let isViewer = false;
   
 function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2)); }
 function todayISO(){ return new Date().toISOString().slice(0,10); }
@@ -441,7 +454,7 @@ function currentPeriod(){ const d = new Date(); return d.getFullYear() + '-' + S
 
 function defaultData(){
   return {
-    orgName: 'Kas XII SIJA',
+    orgName: 'Kas Bersama',
     defaultDue: 20000,
     weeklyDue: 5000,
     pin: '1009',
@@ -554,29 +567,52 @@ function pinBackspace(){
 }
 function checkPin(){
   if(pinInput === DATA.pin){
-    document.getElementById('lockScreen').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    document.removeEventListener('keydown', handlePinKeydown);
+    enterApp(false);
   } else {
     document.getElementById('lockError').textContent = 'PIN salah, coba lagi';
     pinInput = '';
     renderPinDots();
   }
 }
-function showLockScreen(){
-  pinInput = '';
-  renderKeypad();
-  renderPinDots();
-  document.getElementById('lockScreen').style.display = 'flex';
-  document.addEventListener('keydown', handlePinKeydown);
+function chooseRole(role){
+  if(role === 'siswa'){
+    enterApp(true);
+  } else {
+    document.getElementById('roleChoice').style.display = 'none';
+    document.getElementById('pinEntry').style.display = 'flex';
+    pinInput = '';
+    renderKeypad();
+    renderPinDots();
+    document.addEventListener('keydown', handlePinKeydown);
+  }
+}
+function backToRoleChoice(){
+  document.getElementById('pinEntry').style.display = 'none';
+  document.getElementById('roleChoice').style.display = 'flex';
+  document.removeEventListener('keydown', handlePinKeydown);
 }
 function handlePinKeydown(e){
-  if(document.getElementById('lockScreen').style.display !== 'flex') return;
   if(e.key >= '0' && e.key <= '9'){
     pinPress(e.key);
   } else if(e.key === 'Backspace'){
     pinBackspace();
   }
+}
+function enterApp(viewerMode){
+  isViewer = viewerMode;
+  document.getElementById('lockScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.removeEventListener('keydown', handlePinKeydown);
+  document.getElementById('fabAdd').style.display = viewerMode ? 'none' : '';
+  const settingsBtn = document.getElementById('settingsBtn');
+  if(settingsBtn) settingsBtn.style.display = viewerMode ? 'none' : '';
+  renderNav();
+  renderCurrentView();
+}
+function showLockScreen(){
+  document.getElementById('roleChoice').style.display = 'flex';
+  document.getElementById('pinEntry').style.display = 'none';
+  document.getElementById('lockScreen').style.display = 'flex';
 }
 
 /* ============================== NAV ============================== */
@@ -596,7 +632,8 @@ function iconGear(){ return '<svg class="navicon" width="21" height="21" viewBox
 function iconReport(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>'; }
   
 function renderNav(){
-  const html = NAV_ITEMS.map(item => `
+  const items = isViewer ? NAV_ITEMS.filter(i=>i.id!=='pengaturan') : NAV_ITEMS;
+  const html = items.map(item => `
     <button class="navbtn ${currentView===item.id?'active':''}" onclick="showView('${item.id}')">
       ${item.icon()}
       <span>${item.label}</span>
@@ -682,7 +719,7 @@ function renderBeranda(){
         <div class="txrow">
           <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
           <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
-          <button class="link-btn" onclick="quickMark('${m.id}')">Tandai Lunas</button>
+          ${isViewer ? '' : `<button class="btn btn-primary" style="margin-bottom:14px;" onclick="openTxModal()">+ Catat Transaksi</button>`}
         </div>`).join('')}
       ${belumBayar.length>5 ? `<div style="text-align:center;margin-top:8px;"><button class="link-btn" onclick="showView('anggota')">Lihat semua →</button></div>` : ''}
     </div>` : ''}
@@ -740,7 +777,7 @@ function renderAnggota(){
       <span style="color:var(--muted);font-size:12px;margin-left:4px;">Iuran ${rupiah(DATA.defaultDue)}/bulan</span>
     </div>
 
-    <button class="btn btn-outline" style="margin-bottom:14px;" onclick="openMemberModal()">+ Tambah Anggota</button>
+    ${isViewer ? '' : `<button class="btn btn-outline" style="margin-bottom:14px;" onclick="openMemberModal()">+ Tambah Anggota</button>`}
 
     <div id="memberList">
       ${filtered.length===0 ? emptyState('👥','Belum ada anggota', memberSearch ? 'Tidak ditemukan hasil pencarian' : 'Tambahkan anggota untuk mulai mencatat iuran') :
@@ -774,10 +811,11 @@ function memberCardHtml(m){
       </div>
       <div class="member-body">
         <div class="member-grid">${cells}</div>
+       ${isViewer ? '' : `
         <div class="member-actions">
           <button class="link-btn" onclick="editMember('${m.id}')">Ubah nama</button>
           <button class="link-btn danger" onclick="deleteMember('${m.id}')">Hapus anggota</button>
-        </div>
+        </div>`}
       </div>
     </div>`;
 }
@@ -916,13 +954,14 @@ function mingguanCardHtml(m){
       </div>
       <div class="member-body">
         ${weeklyGridHtml(m)}
+        ${isViewer ? '' : `
         <div class="member-actions">
           ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
           <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
           <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
           <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
           <button class="link-btn" onclick="openInitialDebtModal('${m.id}')">Set tunggakan awal</button>
-        </div>
+        </div>`}
       </div>
     </div>`;
 }
@@ -1214,7 +1253,7 @@ function renderTransaksi(){
       <button class="${txFilter==='out'?'active':''}" onclick="txFilter='out'; renderTransaksi();">Keluar</button>
     </div>
 
-    <button class="btn btn-primary" style="margin-bottom:14px;" onclick="openTxModal()">+ Catat Transaksi</button>
+   ${isViewer ? '' : `<button class="btn btn-danger" style="margin-top:16px;" onclick="deleteTx('${t.id}')">Hapus Transaksi</button>`}
 
     <div class="card">
       ${list.length===0 ? emptyState('📭','Belum ada transaksi','Transaksi yang kamu catat akan muncul di sini') :
@@ -1348,8 +1387,7 @@ async function init(){
   await loadData();
   document.getElementById('orgNameDisplay').textContent = DATA.orgName;
   document.getElementById('orgInitial').textContent = DATA.orgName[0]?.toUpperCase() || 'K';
-  renderNav();
-  showView('beranda');
+  currentView = 'beranda';
   document.getElementById('loading').style.display = 'none';
   showLockScreen();
   subscribeRealtime();
