@@ -719,7 +719,7 @@ function renderBeranda(){
         <div class="txrow">
           <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
           <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
-          ${isViewer ? '' : `<button class="btn btn-primary" style="margin-bottom:14px;" onclick="openTxModal()">+ Catat Transaksi</button>`}
+          ${isViewer ? '' : `<button class="link-btn" onclick="quickMark('${m.id}')">Tandai Lunas</button>`}
         </div>`).join('')}
       ${belumBayar.length>5 ? `<div style="text-align:center;margin-top:8px;"><button class="link-btn" onclick="showView('anggota')">Lihat semua →</button></div>` : ''}
     </div>` : ''}
@@ -1253,7 +1253,7 @@ function renderTransaksi(){
       <button class="${txFilter==='out'?'active':''}" onclick="txFilter='out'; renderTransaksi();">Keluar</button>
     </div>
 
-   ${isViewer ? '' : `<button class="btn btn-danger" style="margin-top:16px;" onclick="deleteTx('${t.id}')">Hapus Transaksi</button>`}
+   ${isViewer ? '' : `<button class="btn btn-primary" style="margin-bottom:14px;" onclick="openTxModal()">+ Catat Transaksi</button>`}
 
     <div class="card">
       ${list.length===0 ? emptyState('📭','Belum ada transaksi','Transaksi yang kamu catat akan muncul di sini') :
