@@ -809,6 +809,7 @@ function renderAnggota(){
 }
 function memberCardHtml(m){
   const isOpen = openMemberId === m.id;
+  const tunggakan = tunggakanFor(m);
   const paidTx = DATA.transactions.filter(t => t.type==='in' && t.memberId===m.id);
   const totalPaid = paidTx.reduce((s,t)=>s+t.amount,0);
   const paidThisYear = new Set(paidTx.filter(t=>t.period && t.period.startsWith(String(gridYear))).map(t=>t.period));
@@ -944,7 +945,7 @@ function weeklyGridHtml(m){
   const due = DATA.weeklyDue || 1;
   const fullWeeksPaid = Math.floor(paidTotal / due);
   const remainder = paidTotal - fullWeeksPaid * due;
-  const startIdx = Math.max(1, weeks - 15); // tampilkan maksimal 16 minggu terakhir
+  const startIdx = Math.max(1, weeks - 15);
   let cells = '';
   for(let i=startIdx; i<=weeks; i++){
     let state = 'overdue';
@@ -952,6 +953,7 @@ function weeklyGridHtml(m){
     if(i <= fullWeeksPaid){ state='paid'; icon='✓'; }
     else if(i === fullWeeksPaid+1 && remainder>0){ state='partial'; icon='½'; }
     cells += `<div class="mcell ${state}"><div class="mn">M${i}</div><div class="mi">${icon}</div></div>`;
+  }
   return `<div class="member-grid">${cells}</div>${startIdx>1 ? `<div style="padding:0 14px 10px;font-size:11px;color:var(--muted);">Menampilkan 16 minggu terakhir dari total ${weeks} minggu berjalan</div>` : ''}`;
 }
 function renderMingguan(){
