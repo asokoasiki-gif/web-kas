@@ -987,14 +987,13 @@ function mingguanCardHtml(m){
         <div class="avatar">${initials(m.name)}</div>
         <div class="member-meta">
           <div class="nm">${escapeHtml(m.name)}</div>
-          <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}${m.initialDebt ? ' · Saldo awal: ' + rupiah(m.initialDebt) : ''}</div>        </div>
+          <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}${m.initialDebt ? ' · Saldo awal: ' + rupiah(m.initialDebt) : ''}</div>
+        </div>
         <span class="tunggakan-chip ${tunggakan>0?'owe':'zero'}">${tunggakan>0 ? rupiah(tunggakan) : 'Lunas'}</span>
-        <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </div>
       <div class="member-body">
         ${weeklyGridHtml(m)}
-        ${isViewer ? '' : `
-      <div class="member-actions">
+        <div class="member-actions">
           ${isViewer ? `
             <button class="link-btn" onclick="goToBayarMingguan('${m.id}')">💳 Bayar Online</button>
           ` : `
