@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
-<title>Buku Kas</title>
+<title>Website Kas XII SIJA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -102,21 +102,21 @@
   }
   .fab:active{transform:scale(0.93);}
 
-  @media (min-width:900px){
+ @media (min-width:900px){
     .topbar{padding:16px 32px;}
-    .shell{max-width:1180px; margin:0 auto;}
+    .shell{max-width:1180px; margin:0 auto; flex-direction:column;}
     .sidebar{
-      display:flex; flex-direction:column; width:240px; flex-shrink:0;
-      padding:26px 14px; gap:4px; border-right:1px solid var(--line);
+      display:flex; flex-direction:row; justify-content:center; width:auto; flex-shrink:0;
+      padding:14px; gap:6px; border-right:none; border-bottom:1px solid var(--line);
     }
     .sidebar .navbtn{
-      flex-direction:row; justify-content:flex-start; gap:12px; font-size:14px;
-      padding:11px 14px; width:100%;
+      flex-direction:row; justify-content:center; gap:8px; font-size:13.5px;
+      padding:9px 16px; width:auto; border-radius:20px;
     }
     .sidebar .navbtn.active{background:var(--sage);}
     .bottomnav{display:none;}
     .fab{right:40px; bottom:40px;}
-    .main{padding:32px 40px 60px; max-width:none;}
+    .main{padding:24px 40px 60px; max-width:800px; margin:0 auto; width:100%;}
   }
 
   /* ---------- View system ---------- */
@@ -358,13 +358,13 @@
 <body>
 
 <div id="loading">
-  <div class="mark">Buku Kas</div>
+  <div class="mark">Kas XII SIJA</div>
   <div class="spinner"></div>
 </div>
 
 <div id="lockScreen">
   <div id="roleChoice">
-    <div class="lockMark">📒 Buku Kas</div>
+  <div class="lockMark">📒 Kas XII SIJA</div>
     <div class="lockSub">Masuk sebagai siapa?</div>
     <div style="display:flex; flex-direction:column; gap:12px; width:220px;">
       <button class="btn btn-gold" onclick="chooseRole('siswa')">Masuk sebagai Siswa</button>
@@ -387,7 +387,7 @@
       <div class="mark" id="orgInitial">K</div>
       <div class="brand-text">
         <span class="name" id="orgNameDisplay">Kas</span>
-        <span class="tag">Buku kas digital</span>
+        <span class="tag">Website Kas XII SIJA</span>
       </div>
     </div>
     <button class="icon-btn" onclick="showView('pengaturan')" aria-label="Pengaturan" id="settingsBtn">
@@ -401,6 +401,7 @@
     <main class="main">
       <section class="view" id="view-beranda"></section>
       <section class="view" id="view-anggota"></section>
+      <section class="view" id="view-bayar"></section>
       <section class="view" id="view-mingguan"></section>
       <section class="view" id="view-laporan"></section>
       <section class="view" id="view-transaksi"></section>
@@ -458,8 +459,10 @@ function defaultData(){
     defaultDue: 20000,
     weeklyDue: 5000,
     pin: '1009',
+    qrisImage: '',
     members: [],
-    transactions: []
+    transactions: [],
+    pendingPayments: []
   };
 }
 
@@ -618,6 +621,7 @@ function showLockScreen(){
 /* ============================== NAV ============================== */
 const NAV_ITEMS = [
   { id:'beranda', label:'Beranda', icon: iconHome },
+  { id:'bayar', label:'Bayar', icon: iconQr },
   { id:'anggota', label:'Anggota', icon: iconUsers },
   { id:'mingguan', label:'Mingguan', icon: iconCalendar },
   { id:'laporan', label:'Laporan', icon: iconReport },
@@ -630,7 +634,7 @@ function iconList(){ return '<svg class="navicon" width="21" height="21" viewBox
 function iconCalendar(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>'; }
 function iconGear(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>'; }
 function iconReport(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>'; }
-  
+function iconQr(){ return '<svg class="navicon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><line x1="14" y1="14" x2="14" y2="21"></line><line x1="21" y1="14" x2="21" y2="21"></line><line x1="14" y1="17.5" x2="21" y2="17.5"></line></svg>'; }
 function renderNav(){
   const items = isViewer ? NAV_ITEMS.filter(i=>i.id!=='pengaturan') : NAV_ITEMS;
   const html = items.map(item => `
@@ -652,6 +656,7 @@ function showView(id){
 }
 function renderCurrentView(){
   if(currentView==='beranda') renderBeranda();
+  else if(currentView==='bayar') renderBayar();
   else if(currentView==='anggota') renderAnggota();
   else if(currentView==='mingguan') renderMingguan();
   else if(currentView==='laporan') renderLaporan();
@@ -722,6 +727,22 @@ function renderBeranda(){
           ${isViewer ? '' : `<button class="link-btn" onclick="quickMark('${m.id}')">Tandai Lunas</button>`}
         </div>`).join('')}
       ${belumBayar.length>5 ? `<div style="text-align:center;margin-top:8px;"><button class="link-btn" onclick="showView('anggota')">Lihat semua →</button></div>` : ''}
+    </div>` : ''}
+
+    ${!isViewer && DATA.pendingPayments && DATA.pendingPayments.length ? `
+    <div class="card" style="background:#FBF0DA; border-color:var(--gold);">
+      <div class="card-title">Menunggu Konfirmasi QRIS<span class="chip warn">${DATA.pendingPayments.length}</span></div>
+      ${DATA.pendingPayments.map(p=>{
+        const mem = DATA.members.find(x=>x.id===p.memberId);
+        const label = p.jenis==='bulanan' ? 'Iuran '+(MONTHS_FULL[parseInt((p.period||'').slice(5,7))-1]||'') : p.jenis==='mingguan' ? 'Cicilan tunggakan' : (p.note||'Lainnya');
+        const cekTunggakan = p.jenis==='mingguan' && mem ? ' · Sisa saat ini: ' + rupiah(tunggakanFor(mem)) : '';
+        return `<div class="txrow">
+          <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(mem?mem.name:'?')}</div>
+          <div class="txinfo"><div class="t1">${escapeHtml(mem?mem.name:'—')}</div><div class="t2">${escapeHtml(label)} · ${rupiah(p.amount)}${cekTunggakan}</div></div>
+          <button class="link-btn" onclick="confirmPending('${p.id}')">✓ Konfirmasi</button>
+          <button class="link-btn danger" style="margin-left:8px;" onclick="confirmRejectPending('${p.id}')">Tolak</button>
+        </div>`;
+      }).join('')}
     </div>` : ''}
 
     <div class="card">
@@ -812,12 +833,18 @@ function memberCardHtml(m){
         <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </div>
       <div class="member-body">
-        <div class="member-grid">${cells}</div>
-       ${isViewer ? '' : `
+        ${weeklyGridHtml(m)}
         <div class="member-actions">
-          <button class="link-btn" onclick="editMember('${m.id}')">Ubah nama</button>
-          <button class="link-btn danger" onclick="deleteMember('${m.id}')">Hapus anggota</button>
-        </div>`}
+          ${isViewer ? `
+            <button class="link-btn" onclick="goToBayarMingguan('${m.id}')">💳 Bayar Online</button>
+          ` : `
+            ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
+            <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Pembayaran</button>
+            <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
+            <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
+            <button class="link-btn" onclick="openInitialDebtModal('${m.id}')">Set saldo awal</button>
+          `}
+        </div>
       </div>
     </div>`;
 }
@@ -888,11 +915,18 @@ function confirmDeleteMember(id){
 // Minggu ke-1 dimulai sejak startDate (default: tanggal anggota ditambahkan).
 // Setiap minggu yang lewat menambah tagihan sebesar weeklyDue.
 // Semua cicilan (transaksi kategori 'cicilan') otomatis mengurangi tunggakan.
+function mondayOf(d){
+  const day = d.getDay();
+  const diff = (day===0 ? -6 : 1-day);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()+diff);
+}
 function weeksElapsedFor(m){
   const start = new Date((m.startDate || m.addedAt) + 'T00:00:00');
   const today = new Date(todayISO() + 'T00:00:00');
-  const days = Math.max(0, Math.floor((today - start) / (1000*60*60*24)));
-  return Math.floor(days / 7) + 1; // minggu saat startDate dihitung Minggu 1
+  const startMonday = mondayOf(start);
+  const todayMonday = mondayOf(today);
+  const days = Math.max(0, Math.floor((todayMonday - startMonday) / (1000*60*60*24)));
+  return Math.floor(days / 7) + 1;
 }
 function cicilanTotalFor(memberId){
   return DATA.transactions
@@ -928,12 +962,12 @@ function renderMingguan(){
   const sorted = [...withWeeks].sort((a,b)=> b.tunggakan - a.tunggakan);
 
   document.getElementById('view-mingguan').innerHTML = `
-    <h1 class="view-title">Tunggakan Mingguan</h1>
+    <h1 class="view-title">Bayaran Kas per Minggu</h1>
     <p class="view-sub">Dihitung otomatis sejak tanggal masing-masing anggota didaftarkan · Rp${DATA.weeklyDue.toLocaleString('id-ID')}/minggu</p>
 
     <div class="grid2" style="margin-bottom:14px;">
-      <div class="kpi"><div class="kn" style="color:${totalTunggakan?'var(--rust)':'var(--ink-light)'}">${rupiah(totalTunggakan)}</div><div class="kl">Total Tunggakan</div></div>
-      <div class="kpi"><div class="kn">${nunggakCount}</div><div class="kl">Orang Masih Nunggak</div></div>
+      <div class="kpi"><div class="kn" style="color:${totalTunggakan?'var(--rust)':'var(--ink-light)'}">${rupiah(totalTunggakan)}</div><div class="kl">Belum Terbayar</div></div>
+      <div class="kpi"><div class="kn">${nunggakCount}</div><div class="kl">Orang Belum Lunas</div></div>
     </div>
 
     <div id="mingguanList">
@@ -952,21 +986,24 @@ function mingguanCardHtml(m){
         <div class="avatar">${initials(m.name)}</div>
         <div class="member-meta">
           <div class="nm">${escapeHtml(m.name)}</div>
-         <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}${m.initialDebt ? ' · Tunggakan awal: ' + rupiah(m.initialDebt) : ''}</div>
-        </div>
+          <div class="sm">Sejak ${fmtDate(m.startDate || m.addedAt)} · Minggu ke-${weeks}${m.initialDebt ? ' · Saldo awal: ' + rupiah(m.initialDebt) : ''}</div>        </div>
         <span class="tunggakan-chip ${tunggakan>0?'owe':'zero'}">${tunggakan>0 ? rupiah(tunggakan) : 'Lunas'}</span>
         <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
       </div>
       <div class="member-body">
         ${weeklyGridHtml(m)}
         ${isViewer ? '' : `
-        <div class="member-actions">
-          ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
-          <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Cicilan</button>
-          <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
-          <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
-          <button class="link-btn" onclick="openInitialDebtModal('${m.id}')">Set tunggakan awal</button>
-        </div>`}
+      <div class="member-actions">
+          ${isViewer ? `
+            <button class="link-btn" onclick="goToBayarMingguan('${m.id}')">💳 Bayar Online</button>
+          ` : `
+            ${tunggakan>0 ? `<button class="link-btn" onclick="markLunas('${m.id}')">✓ Tandai Lunas</button>` : ''}
+            <button class="link-btn" onclick="openCicilanModal('${m.id}')">+ Catat Pembayaran</button>
+            <button class="link-btn danger" onclick="batalkanTerakhir('${m.id}')">↺ Batalkan Terakhir</button>
+            <button class="link-btn" onclick="openStartDateModal('${m.id}')">Ubah tanggal mulai</button>
+            <button class="link-btn" onclick="openInitialDebtModal('${m.id}')">Set saldo awal</button>
+          `}
+        </div>
       </div>
     </div>`;
 }
@@ -980,8 +1017,8 @@ function openCicilanModal(memberId){
   const tunggakan = tunggakanFor(m);
   renderModal(`
     <div class="modal-handle"></div>
-    <div class="modal-title">Catat Cicilan</div>
-    <div class="modal-sub">${escapeHtml(m.name)} · Sisa tunggakan saat ini: ${rupiah(tunggakan)}</div>
+    <div class="modal-title">Catat Pembayaran</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · Sisa yang belum dibayar: ${rupiah(tunggakan)}</div>
     <div class="field prefix-wrap">
       <label>Jumlah Dibayar</label>
       <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="cicilanAmount" placeholder="0" onkeydown="if(event.key==='Enter') saveCicilan('${memberId}')"></div>
@@ -1060,10 +1097,10 @@ function saveStartDate(memberId){
   const m = DATA.members.find(x=>x.id===memberId);
   renderModal(`
     <div class="modal-handle"></div>
-    <div class="modal-title">Tunggakan Awal</div>
-    <div class="modal-sub">${escapeHtml(m.name)} · Utang lama sebelum pakai sistem ini (semester kemarin, dll)</div>
+    <div class="modal-title">Saldo Awal</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · Bayaran yang belum lunas dari sebelum pakai sistem ini (semester kemarin, dll)</div>
     <div class="field prefix-wrap">
-      <label>Jumlah Tunggakan Awal</label>
+      <label>Jumlah Saldo Awal</label>
       <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="initialDebtAmount" placeholder="0" value="${m.initialDebt || 0}" onkeydown="if(event.key==='Enter') saveInitialDebt('${memberId}')"></div>
     </div>
     <button class="btn btn-primary" onclick="saveInitialDebt('${memberId}')">Simpan</button>
@@ -1095,6 +1132,158 @@ function openQuickCicilanPicker(){
   </div>`).join('')}
   `);
 }
+
+/* ============================== BAYAR QRIS ============================== */
+function renderBayar(){
+  const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
+  document.getElementById('view-bayar').innerHTML = `
+    <h1 class="view-title">Bayar Kas</h1>
+    <p class="view-sub">Scan QRIS, transfer, lalu konfirmasi di sini</p>
+
+    ${sortedMembers.length===0 ? emptyState('👥','Belum ada anggota','Anggota belum terdaftar di sistem') : `
+    <div class="card">
+      <div class="field">
+        <label>Nama Kamu</label>
+        <select id="bayarMember" onchange="renderBayarDetail()">
+          <option value="">Pilih nama...</option>
+          ${sortedMembers.map(m=>`<option value="${m.id}">${escapeHtml(m.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Jenis Pembayaran</label>
+        <div class="seg" id="bayarJenisSeg">
+          <button type="button" class="active" data-j="bulanan" onclick="setBayarJenis('bulanan')">Bulanan</button>
+          <button type="button" data-j="mingguan" onclick="setBayarJenis('mingguan')">Tunggakan</button>
+          <button type="button" data-j="lain" onclick="setBayarJenis('lain')">Lainnya</button>
+        </div>
+      </div>
+      <div id="bayarDetailBox"></div>
+    </div>`}
+  `;
+  window._bayarJenis = 'bulanan';
+}
+function setBayarJenis(j){
+  window._bayarJenis = j;
+  document.querySelectorAll('#bayarJenisSeg button').forEach(b=>b.classList.toggle('active', b.dataset.j===j));
+  renderBayarDetail();
+}
+function renderBayarDetail(){
+  const memberId = document.getElementById('bayarMember')?.value;
+  const box = document.getElementById('bayarDetailBox');
+  if(!box) return;
+  if(!memberId){ box.innerHTML = ''; return; }
+  const m = DATA.members.find(x=>x.id===memberId);
+  const jenis = window._bayarJenis || 'bulanan';
+  let amountField = '';
+  if(jenis === 'bulanan'){
+    amountField = `
+      <div class="field"><label>Bulan</label>
+        <select id="bayarPeriod">
+          ${MONTHS_FULL.map((mn,idx)=>`<option value="${gridYear}-${String(idx+1).padStart(2,'0')}" ${idx===new Date().getMonth()?'selected':''}>${mn} ${gridYear}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field"><label>Jumlah</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="bayarAmount" value="${DATA.defaultDue}"></div></div>`;
+  } else if(jenis === 'mingguan'){
+    const sisa = tunggakanFor(m);
+    amountField = `
+      <div class="modal-sub" style="margin:0 0 10px;">Yang harus dibayar minggu ini: <strong>${rupiah(sisa)}</strong>. Boleh bayar lebih untuk nutup minggu-minggu berikutnya.</div>
+      <div class="field"><label>Jumlah Dibayar</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="bayarAmount" value="${sisa>0?sisa:''}" placeholder="0"></div></div>`;
+  } else {
+    amountField = `
+      <div class="field"><label>Catatan</label><input type="text" id="bayarNote" placeholder="Contoh: Ganti konsumsi acara"></div>
+      <div class="field"><label>Jumlah</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="bayarAmount" placeholder="0"></div></div>`;
+  }
+  box.innerHTML = `
+    ${amountField}
+    ${DATA.qrisImage ? `
+      <div style="text-align:center; margin:16px 0;">
+        <img src="${DATA.qrisImage}" style="max-width:240px; width:100%; border-radius:12px; border:1px solid var(--line);">
+        <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">Scan pakai e-wallet apa aja (GoPay, DANA, OVO, ShopeePay, m-banking, dll)</div>
+      </div>
+    ` : `<div class="empty"><div class="glyph">📵</div><div class="t">QRIS belum tersedia</div><div class="d">Bendahara belum upload QRIS di Pengaturan</div></div>`}
+    <button class="btn btn-gold" onclick="submitPembayaran('${memberId}')">✓ Saya Sudah Bayar</button>
+  `;
+}
+function submitPembayaran(memberId){
+  const jenis = window._bayarJenis || 'bulanan';
+  const amount = parseInt(document.getElementById('bayarAmount').value, 10);
+  if(!amount || amount<=0){ showToast('Masukkan jumlah yang valid'); return; }
+  const entry = {
+    id: uid(),
+    memberId,
+    jenis,
+    amount,
+    date: todayISO(),
+    status: 'pending'
+  };
+  if(jenis==='bulanan') entry.period = document.getElementById('bayarPeriod').value;
+  if(jenis==='lain') entry.note = document.getElementById('bayarNote').value.trim();
+  DATA.pendingPayments = DATA.pendingPayments || [];
+  DATA.pendingPayments.push(entry);
+  saveData();
+  showToast('Terkirim! Menunggu konfirmasi bendahara ✓');
+  renderBayar();
+  renderBeranda();
+}
+function goToBayarMingguan(memberId){
+  showView('bayar');
+  const sel = document.getElementById('bayarMember');
+  if(sel) sel.value = memberId;
+  window._bayarJenis = 'mingguan';
+  const seg = document.getElementById('bayarJenisSeg');
+  if(seg) seg.querySelectorAll('button').forEach(b=>b.classList.toggle('active', b.dataset.j==='mingguan'));
+  renderBayarDetail();
+}
+function confirmPending(id){
+  if(isViewer) return;
+  const entry = (DATA.pendingPayments||[]).find(p=>p.id===id);
+  if(!entry) return;
+  const m = DATA.members.find(x=>x.id===entry.memberId);
+  if(entry.jenis==='bulanan'){
+    DATA.transactions.push({ id: uid(), type:'in', amount: entry.amount, date: todayISO(), note:'Iuran bulanan (QRIS)', memberId: entry.memberId, period: entry.period, category:'iuran' });
+  } else if(entry.jenis==='mingguan'){
+    DATA.transactions.push({ id: uid(), type:'in', amount: entry.amount, date: todayISO(), note:'Cicilan tunggakan (QRIS)', memberId: entry.memberId, category:'cicilan' });
+  } else {
+    DATA.transactions.push({ id: uid(), type:'in', amount: entry.amount, date: todayISO(), note: entry.note || 'Pembayaran (QRIS)', memberId: entry.memberId, category:'lain' });
+  }
+  DATA.pendingPayments = DATA.pendingPayments.filter(p=>p.id!==id);
+  saveData();
+  showToast('Pembayaran ' + (m?m.name:'') + ' dikonfirmasi ✓');
+  renderCurrentView(); renderBeranda();
+}
+function rejectPending(id){
+  if(isViewer) return;
+  DATA.pendingPayments = (DATA.pendingPayments||[]).filter(p=>p.id!==id);
+  saveData(); closeModal();
+  showToast('Pembayaran dibatalkan');
+  renderCurrentView(); renderBeranda();
+}
+function confirmRejectPending(id){
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Batalkan Pembayaran?</div>
+    <div class="modal-sub">Kalau ternyata belum bener-bener masuk, tolak konfirmasi ini.</div>
+    <div class="btnrow">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-danger" onclick="rejectPending('${id}')">Ya, Tolak</button>
+    </div>
+  `);
+}
+function uploadQris(event){
+  if(isViewer) return;
+  const file = event.target.files[0];
+  if(!file) return;
+  if(file.size > 800000){ showToast('Gambar terlalu besar, gunakan yang lebih kecil (<800KB)'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    DATA.qrisImage = e.target.result;
+    saveData();
+    showToast('QRIS berhasil diupload ✓');
+    renderPengaturan();
+  };
+  reader.readAsDataURL(file);
+}
+  
 /* ============================== LAPORAN MINGGUAN ============================== */
 function getWeekRange(offset){
   const now = new Date();
@@ -1343,6 +1532,12 @@ function renderPengaturan(){
       <div class="field prefix-wrap" style="margin-bottom:6px;"><label>Iuran per Minggu (untuk tab Mingguan)</label><div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" id="setWeeklyDue" value="${DATA.weeklyDue}"></div></div>
       <div class="field" style="margin-bottom:6px;"><label>PIN Website (4-6 digit)</label><input type="text" inputmode="numeric" id="setPin" value="${DATA.pin}" maxlength="6"></div>
       <button class="btn btn-primary" style="margin-top:8px;" onclick="saveSettings()">Simpan Pengaturan</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">QRIS Pembayaran</div>
+      ${DATA.qrisImage ? `<img src="${DATA.qrisImage}" style="max-width:200px; width:100%; border-radius:12px; border:1px solid var(--line); display:block; margin:0 auto 12px;">` : `<p class="view-sub" style="margin-top:0;">Belum ada QRIS. Upload foto QR dari aplikasi e-wallet kamu (GoPay/DANA/OVO/dll) — siswa bisa scan dan transfer langsung.</p>`}
+      <input type="file" accept="image/*" onchange="uploadQris(event)" style="width:100%;">
     </div>
 
     <div class="card">
