@@ -446,7 +446,6 @@ let gridYear = new Date().getFullYear();
 let openMemberId = null;
 let memberSearch = '';
 let txFilter = 'all';
-let laporanWeekOffset = 0;
 let isViewer = false;
   
 function uid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2)); }
@@ -1152,15 +1151,15 @@ function renderBayar(){
       <div class="field">
         <label>Jenis Pembayaran</label>
         <div class="seg" id="bayarJenisSeg">
-          <button type="button" class="active" data-j="bulanan" onclick="setBayarJenis('bulanan')">Bulanan</button>
-          <button type="button" data-j="mingguan" onclick="setBayarJenis('mingguan')">Tunggakan</button>
+          <button type="button" class="active" data-j="mingguan" onclick="setBayarJenis('mingguan')">Kas Mingguan</button>
+          <button type="button" data-j="bulanan" onclick="setBayarJenis('bulanan')">Iuran Bulanan</button>
           <button type="button" data-j="lain" onclick="setBayarJenis('lain')">Lainnya</button>
         </div>
       </div>
       <div id="bayarDetailBox"></div>
     </div>`}
   `;
-  window._bayarJenis = 'bulanan';
+  window._bayarJenis = 'mingguan';
 }
 function setBayarJenis(j){
   window._bayarJenis = j;
@@ -1284,7 +1283,10 @@ function uploadQris(event){
   reader.readAsDataURL(file);
 }
   
-/* ============================== LAPORAN MINGGUAN ============================== */
+/* ============================== LAPORAN ============================== */
+let laporanMode = 'mingguan';
+let laporanOffset = 0;
+
 function getWeekRange(offset){
   const now = new Date();
   const day = now.getDay();
@@ -1294,49 +1296,82 @@ function getWeekRange(offset){
   sunday.setDate(monday.getDate()+6);
   return { start: monday, end: sunday };
 }
+function getMonthRange(offset){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth()+offset, 1);
+  const end = new Date(now.getFullYear(), now.getMonth()+offset+1, 0);
+  return { start, end };
+}
+function getYearRange(offset){
+  const now = new Date();
+  const y = now.getFullYear()+offset;
+  return { start: new Date(y,0,1), end: new Date(y,11,31) };
+}
+function getPeriodRange(mode, offset){
+  if(mode==='bulanan') return getMonthRange(offset);
+  if(mode==='tahunan') return getYearRange(offset);
+  return getWeekRange(offset);
+}
+function getPeriodLabel(mode, start, end){
+  if(mode==='bulanan') return MONTHS_FULL[start.getMonth()] + ' ' + start.getFullYear();
+  if(mode==='tahunan') return String(start.getFullYear());
+  return fmtDateShort(start)+' – '+fmtDateShort(end)+' '+end.getFullYear();
+}
 function toISODate(d){
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 function fmtDateShort(d){
   return d.getDate()+' '+MONTHS[d.getMonth()];
 }
+function setLaporanMode(mode){
+  laporanMode = mode;
+  laporanOffset = 0;
+  renderLaporan();
+}
 function renderLaporan(){
-  const { start, end } = getWeekRange(laporanWeekOffset);
+  const { start, end } = getPeriodRange(laporanMode, laporanOffset);
   const startISO = toISODate(start);
   const endISO = toISODate(end);
   const isSunday = new Date().getDay()===0;
-  const rangeLabel = fmtDateShort(start)+' – '+fmtDateShort(end)+' '+end.getFullYear();
+  const rangeLabel = getPeriodLabel(laporanMode, start, end);
 
-  const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
   const weekTx = DATA.transactions.filter(t=>t.date>=startISO && t.date<=endISO);
   const totalIn = weekTx.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
   const expenses = weekTx.filter(t=>t.type==='out').sort((a,b)=>a.date.localeCompare(b.date));
   const totalOut = expenses.reduce((s,t)=>s+t.amount,0);
+  const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
 
   document.getElementById('view-laporan').innerHTML = `
-    <h1 class="view-title">Laporan Mingguan</h1>
-    <p class="view-sub">Unduh laporan kas dan tunggakan sebagai PDF</p>
+    <h1 class="view-title">Laporan Kas</h1>
+    <p class="view-sub">Unduh laporan kas sebagai PDF</p>
 
-    ${isSunday ? `<div class="card" style="background:#FBF0DA;border-color:var(--gold);">
+    <div class="seg" style="margin-bottom:14px;">
+      <button type="button" class="${laporanMode==='mingguan'?'active':''}" onclick="setLaporanMode('mingguan')">Mingguan</button>
+      <button type="button" class="${laporanMode==='bulanan'?'active':''}" onclick="setLaporanMode('bulanan')">Bulanan</button>
+      <button type="button" class="${laporanMode==='tahunan'?'active':''}" onclick="setLaporanMode('tahunan')">Tahunan</button>
+    </div>
+
+    ${isSunday && laporanMode==='mingguan' ? `<div class="card" style="background:#FBF0DA;border-color:var(--gold);">
       <div style="font-size:13px;font-weight:700;color:#8A5A17;">🔔 Hari ini Minggu — saatnya download laporan minggu ini!</div>
     </div>` : ''}
 
     <div class="yearswitch">
-      <button onclick="laporanWeekOffset--; renderLaporan();">‹</button>
+      <button onclick="laporanOffset--; renderLaporan();">‹</button>
       <span class="y" style="font-size:14px;">${rangeLabel}</span>
-      <button onclick="laporanWeekOffset++; renderLaporan();" ${laporanWeekOffset>=0?'disabled style="opacity:0.3;"':''}>›</button>
+      <button onclick="laporanOffset++; renderLaporan();" ${laporanOffset>=0?'disabled style="opacity:0.3;"':''}>›</button>
     </div>
 
     <button class="btn btn-gold" style="margin-bottom:16px;" onclick="downloadLaporan()">⬇ Download Laporan (PDF)</button>
 
     <div class="card">
-      <div class="card-title">Ringkasan Minggu Ini</div>
+      <div class="card-title">Ringkasan ${laporanMode==='mingguan'?'Minggu':laporanMode==='bulanan'?'Bulan':'Tahun'} Ini</div>
       <div class="grid2">
         <div class="kpi"><div class="kn" style="color:var(--ink-light);">${rupiah(totalIn)}</div><div class="kl">Pemasukan</div></div>
         <div class="kpi"><div class="kn" style="color:var(--rust);">${rupiah(totalOut)}</div><div class="kl">Pengeluaran</div></div>
       </div>
     </div>
 
+    ${laporanMode==='mingguan' ? `
     <div class="card">
       <div class="card-title">Status Anggota<span class="chip">${sortedMembers.length} orang</span></div>
       ${sortedMembers.length===0 ? emptyState('👥','Belum ada anggota','Tambahkan anggota dulu di tab Anggota') :
@@ -1348,10 +1383,10 @@ function renderLaporan(){
             ${sisa<=0 ? `<span class="tunggakan-chip zero">✓ Lunas</span>` : `<span class="tunggakan-chip owe">-${rupiah(sisa)}</span>`}
           </div>`;
         }).join('')}
-    </div>
+    </div>` : ''}
 
     <div class="card">
-      <div class="card-title">Pengeluaran Minggu Ini<span class="chip warn">${expenses.length} item</span></div>
+      <div class="card-title">Pengeluaran ${laporanMode==='mingguan'?'Minggu':laporanMode==='bulanan'?'Bulan':'Tahun'} Ini<span class="chip warn">${expenses.length} item</span></div>
       ${expenses.length===0 ? emptyState('📭','Tidak ada pengeluaran','Belum ada pengeluaran tercatat periode ini') :
         expenses.map(txRowHtml).join('')}
     </div>
@@ -1360,12 +1395,83 @@ function renderLaporan(){
 function downloadLaporan(){
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit:'mm', format:'a4' });
-  const { start, end } = getWeekRange(laporanWeekOffset);
+  const { start, end } = getPeriodRange(laporanMode, laporanOffset);
   const startISO = toISODate(start);
   const endISO = toISODate(end);
-  const rangeLabel = fmtDateShort(start)+' – '+fmtDateShort(end)+' '+end.getFullYear();
+  const rangeLabel = getPeriodLabel(laporanMode, start, end);
   const pageW = 210, marginX = 16;
   let y = 20;
+  const judulPeriode = laporanMode==='mingguan' ? 'Laporan Kas Mingguan' : laporanMode==='bulanan' ? 'Laporan Kas Bulanan' : 'Laporan Kas Tahunan';
+
+  if(laporanMode==='mingguan'){
+    doc.setFont('helvetica','bold'); doc.setFontSize(16);
+    doc.text(DATA.orgName, marginX, y); y+=7;
+    doc.setFontSize(12);
+    doc.text(judulPeriode, marginX, y); y+=6;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(120);
+    doc.text('Periode: '+rangeLabel, marginX, y); y+=4;
+    doc.line(marginX, y, pageW-marginX, y); y+=8;
+    doc.setTextColor(0);
+
+    const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
+    const half = Math.ceil(sortedMembers.length/2);
+    const colLeft = sortedMembers.slice(0,half);
+    const colRight = sortedMembers.slice(half);
+    const col1X = marginX, col2X = pageW/2 + 6;
+    const rowH = 7;
+    let yLeft = y, yRight = y;
+
+    function drawMemberRow(m, x, yy){
+      const sisa = tunggakanFor(m);
+      doc.setFontSize(10);
+      doc.setFont('helvetica','normal'); doc.setTextColor(0);
+      doc.text(m.name.length>28 ? m.name.slice(0,26)+'…' : m.name, x, yy);
+      doc.setFont('helvetica','bold');
+      if(sisa<=0){ doc.setTextColor(45,106,79); doc.text('Lunas', x+62, yy); }
+      else { doc.setTextColor(175,68,56); doc.text('-'+rupiah(sisa), x+62, yy); }
+      doc.setTextColor(0);
+    }
+    colLeft.forEach(m=>{ drawMemberRow(m, col1X, yLeft); yLeft += rowH; });
+    colRight.forEach(m=>{ drawMemberRow(m, col2X, yRight); yRight += rowH; });
+    doc.addPage();
+    y = 20;
+  }
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text(DATA.orgName, marginX, y); y+=7;
+  doc.setFontSize(12);
+  doc.text('Laporan Pemasukan & Pengeluaran', marginX, y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(120);
+  doc.text('Periode: '+rangeLabel, marginX, y); y+=4;
+  doc.line(marginX, y, pageW-marginX, y); y+=10;
+  doc.setTextColor(0);
+
+  const weekTx = DATA.transactions.filter(t=>t.date>=startISO && t.date<=endISO);
+  const totalIn = weekTx.filter(t=>t.type==='in').reduce((s,t)=>s+t.amount,0);
+  const expenses = weekTx.filter(t=>t.type==='out').sort((a,b)=>a.date.localeCompare(b.date));
+  const totalOut = expenses.reduce((s,t)=>s+t.amount,0);
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Pemasukan dari kas: '+rupiah(totalIn), marginX, y); y+=10;
+
+  doc.text('Pengeluaran:', marginX, y); y+=7;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  if(expenses.length===0){
+    doc.text('- Tidak ada pengeluaran periode ini', marginX+4, y); y+=6;
+  } else {
+    expenses.forEach(t=>{
+      doc.text('- '+fmtDate(t.date)+'  '+(t.note||'Pengeluaran')+'  ('+rupiah(t.amount)+')', marginX+4, y);
+      y+=6;
+      if(y>270){ doc.addPage(); y=20; }
+    });
+  }
+  y+=4;
+  doc.setFont('helvetica','bold');
+  doc.text('Total Pengeluaran: '+rupiah(totalOut), marginX, y); y+=8;
+  doc.text('Sisa Kas Periode Ini: '+rupiah(totalIn-totalOut), marginX, y);
+
+  doc.save(judulPeriode.replace(/\s+/g,'-').toLowerCase()+'-'+startISO+'.pdf');
+}
 
   // ===== HALAMAN 1: Laporan Kas Mingguan per Anggota =====
   doc.setFont('helvetica','bold'); doc.setFontSize(16);
