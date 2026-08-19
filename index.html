@@ -734,7 +734,7 @@ function renderBeranda(){
       ${DATA.pendingPayments.map(p=>{
         const mem = DATA.members.find(x=>x.id===p.memberId);
         const label = p.jenis==='bulanan' ? 'Iuran '+(MONTHS_FULL[parseInt((p.period||'').slice(5,7))-1]||'') : p.jenis==='mingguan' ? 'Cicilan tunggakan' : (p.note||'Lainnya');
-        const cekTunggakan = p.jenis==='mingguan' && mem ? ' · Sisa saat ini: ' + rupiah(tunggakanFor(mem)) : '';
+        const cekTunggakan = p.jenis==='mingguan' && mem? ' · Sisa saat ini: ' + rupiah(tunggakanFor(mem)): '';
         return `<div class="txrow">
           <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(mem?mem.name:'?')}</div>
           <div class="txinfo"><div class="t1">${escapeHtml(mem?mem.name:'—')}</div><div class="t2">${escapeHtml(label)} · ${rupiah(p.amount)}${cekTunggakan}</div></div>
@@ -937,6 +937,16 @@ function tunggakanFor(m){
   const expected = weeksElapsedFor(m) * DATA.weeklyDue + (m.initialDebt || 0);
   const paid = cicilanTotalFor(m.id);
   return Math.max(0, expected - paid);
+}
+function iuranBulananFor(m, period){
+  return DATA.transactions
+    .filter(t => t.type==='in' && t.category==='iuran' && t.memberId===m.id && t.period===period)
+    .reduce((s,t)=>s+t.amount, 0);
+}
+function iuranTahunanFor(m, year){
+  return DATA.transactions
+    .filter(t => t.type==='in' && t.category==='iuran' && t.memberId===m.id && t.period && t.period.startsWith(String(year)))
+    .reduce((s,t)=>s+t.amount, 0);
 }
 function weeklyGridHtml(m){
   const weeks = weeksElapsedFor(m);
@@ -1371,19 +1381,34 @@ function renderLaporan(){
       </div>
     </div>
 
-    ${laporanMode==='mingguan' ? `
-    <div class="card">
-      <div class="card-title">Status Anggota<span class="chip">${sortedMembers.length} orang</span></div>
+        <div class="card">
+      <div class="card-title">${laporanMode==='mingguan' ? 'Status Tunggakan Mingguan' : laporanMode==='bulanan' ? 'Status Iuran Bulanan' : 'Status Iuran Tahunan'}<span class="chip">${sortedMembers.length} orang</span></div>
       ${sortedMembers.length===0 ? emptyState('👥','Belum ada anggota','Tambahkan anggota dulu di tab Anggota') :
         sortedMembers.map(m=>{
-          const sisa = tunggakanFor(m);
+          if(laporanMode==='mingguan'){
+            const sisa = tunggakanFor(m);
+            return `<div class="txrow">
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
+              <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
+              ${sisa<=0 ? `<span class="tunggakan-chip zero">✓ Lunas</span>` : `<span class="tunggakan-chip owe">-${rupiah(sisa)}</span>`}
+            </div>`;
+          }
+          if(laporanMode==='bulanan'){
+            const paid = iuranBulananFor(m, startISO.slice(0,7));
+            return `<div class="txrow">
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
+              <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
+              ${paid>0 ? `<span class="tunggakan-chip zero">${rupiah(paid)}</span>` : `<span class="tunggakan-chip owe">Belum bayar</span>`}
+            </div>`;
+          }
+          const paid = iuranTahunanFor(m, start.getFullYear());
           return `<div class="txrow">
             <div class="avatar" style="width:32px;height:32px;font-size:12px;">${initials(m.name)}</div>
             <div class="txinfo"><div class="t1">${escapeHtml(m.name)}</div></div>
-            ${sisa<=0 ? `<span class="tunggakan-chip zero">✓ Lunas</span>` : `<span class="tunggakan-chip owe">-${rupiah(sisa)}</span>`}
+            <span class="tunggakan-chip ${paid>0?'zero':'owe'}">${rupiah(paid)}</span>
           </div>`;
         }).join('')}
-    </div>` : ''}
+    </div>
 
     <div class="card">
       <div class="card-title">Pengeluaran ${laporanMode==='mingguan'?'Minggu':laporanMode==='bulanan'?'Bulan':'Tahun'} Ini<span class="chip warn">${expenses.length} item</span></div>
@@ -1403,39 +1428,50 @@ function downloadLaporan(){
   let y = 20;
   const judulPeriode = laporanMode==='mingguan' ? 'Laporan Kas Mingguan' : laporanMode==='bulanan' ? 'Laporan Kas Bulanan' : 'Laporan Kas Tahunan';
 
-  if(laporanMode==='mingguan'){
-    doc.setFont('helvetica','bold'); doc.setFontSize(16);
-    doc.text(DATA.orgName, marginX, y); y+=7;
-    doc.setFontSize(12);
-    doc.text(judulPeriode, marginX, y); y+=6;
-    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(120);
-    doc.text('Periode: '+rangeLabel, marginX, y); y+=4;
-    doc.line(marginX, y, pageW-marginX, y); y+=8;
-    doc.setTextColor(0);
+   // ===== HALAMAN 1: Status kas 33 siswa =====
+  doc.setFont('helvetica','bold'); doc.setFontSize(16);
+  doc.text(DATA.orgName, marginX, y); y+=7;
+  doc.setFontSize(12);
+  doc.text(judulPeriode, marginX, y); y+=6;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(120);
+  doc.text('Periode: '+rangeLabel, marginX, y); y+=4;
+  doc.line(marginX, y, pageW-marginX, y); y+=8;
+  doc.setTextColor(0);
 
-    const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
-    const half = Math.ceil(sortedMembers.length/2);
-    const colLeft = sortedMembers.slice(0,half);
-    const colRight = sortedMembers.slice(half);
-    const col1X = marginX, col2X = pageW/2 + 6;
-    const rowH = 7;
-    let yLeft = y, yRight = y;
+  const sortedMembers = [...DATA.members].sort((a,b)=>a.name.localeCompare(b.name));
+  const half = Math.ceil(sortedMembers.length/2);
+  const colLeft = sortedMembers.slice(0,half);
+  const colRight = sortedMembers.slice(half);
+  const col1X = marginX, col2X = pageW/2 + 6;
+  const rowH = 7;
+  let yLeft = y, yRight = y;
 
-    function drawMemberRow(m, x, yy){
+  function statusUntukPDF(m){
+    if(laporanMode==='mingguan'){
       const sisa = tunggakanFor(m);
-      doc.setFontSize(10);
-      doc.setFont('helvetica','normal'); doc.setTextColor(0);
-      doc.text(m.name.length>28 ? m.name.slice(0,26)+'…' : m.name, x, yy);
-      doc.setFont('helvetica','bold');
-      if(sisa<=0){ doc.setTextColor(45,106,79); doc.text('Lunas', x+62, yy); }
-      else { doc.setTextColor(175,68,56); doc.text('-'+rupiah(sisa), x+62, yy); }
-      doc.setTextColor(0);
+      return sisa<=0 ? { text:'Lunas', ok:true } : { text:'-'+rupiah(sisa), ok:false };
     }
-    colLeft.forEach(m=>{ drawMemberRow(m, col1X, yLeft); yLeft += rowH; });
-    colRight.forEach(m=>{ drawMemberRow(m, col2X, yRight); yRight += rowH; });
-    doc.addPage();
-    y = 20;
+    if(laporanMode==='bulanan'){
+      const paid = iuranBulananFor(m, startISO.slice(0,7));
+      return paid>0 ? { text: rupiah(paid), ok:true } : { text:'Belum bayar', ok:false };
+    }
+    const paid = iuranTahunanFor(m, start.getFullYear());
+    return { text: rupiah(paid), ok: paid>0 };
   }
+  function drawMemberRow(m, x, yy){
+    const st = statusUntukPDF(m);
+    doc.setFontSize(10);
+    doc.setFont('helvetica','normal'); doc.setTextColor(0);
+    doc.text(m.name.length>28 ? m.name.slice(0,26)+'…' : m.name, x, yy);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(...(st.ok ? [45,106,79] : [175,68,56]));
+    doc.text(st.text, x+62, yy);
+    doc.setTextColor(0);
+  }
+  colLeft.forEach(m=>{ drawMemberRow(m, col1X, yLeft); yLeft += rowH; });
+  colRight.forEach(m=>{ drawMemberRow(m, col2X, yRight); yRight += rowH; });
+  doc.addPage();
+  y = 20;
 
   doc.setFont('helvetica','bold'); doc.setFontSize(16);
   doc.text(DATA.orgName, marginX, y); y+=7;
@@ -1468,7 +1504,10 @@ function downloadLaporan(){
   y+=4;
   doc.setFont('helvetica','bold');
   doc.text('Total Pengeluaran: '+rupiah(totalOut), marginX, y); y+=8;
-  doc.text('Sisa Kas Periode Ini: '+rupiah(totalIn-totalOut), marginX, y);
+  const saldoSampaiAkhirPeriode = DATA.transactions
+    .filter(t=>t.date<=endISO)
+    .reduce((s,t)=> s + (t.type==='in'?t.amount:-t.amount), 0);
+  doc.text('Sisa Saldo Kas Saat Ini: '+rupiah(saldoSampaiAkhirPeriode), marginX, y);
 
   doc.save(judulPeriode.replace(/\s+/g,'-').toLowerCase()+'-'+startISO+'.pdf');
 }
