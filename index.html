@@ -967,7 +967,8 @@ function weeklyGridHtml(m){
     let label = 'Rp0';
     if(i <= fullWeeksPaid){ state='paid'; label = rupiahSingkat(due); }
     else if(i === fullWeeksPaid+1 && remainder>0){ state='partial'; label = rupiahSingkat(remainder); }
-    cells += `<div class="mcell ${state}"><div class="mn">M${i}</div><div class="mi" style="font-size:10.5px;font-family:'Space Mono',monospace;">${label}</div></div>`;
+        const clickAttr = (!isViewer && state!=='overdue') ? ` onclick="openRiwayatCicilan('${m.id}')"` : '';
+    cells += `<div class="mcell ${state}" style="${!isViewer && state!=='overdue' ? 'cursor:pointer;' : ''}"${clickAttr}><div class="mn">M${i}</div><div class="mi" style="font-size:10.5px;font-family:'Space Mono',monospace;">${label}</div></div>`;
   }
   return `<div class="member-grid">${cells}</div>${startIdx>1 ? `<div style="padding:0 14px 10px;font-size:11px;color:var(--muted);">Menampilkan 16 minggu terakhir dari total ${weeks} minggu berjalan</div>` : ''}`;
 }
@@ -1052,6 +1053,59 @@ function saveCicilan(memberId){
   DATA.transactions.push({ id: uid(), type:'in', amount, date, note: note || 'Cicilan tunggakan', memberId, category:'cicilan' });
   saveData(); closeModal();
   showToast('Cicilan dicatat, tunggakan berkurang ✓');
+  renderMingguan(); renderBeranda();
+}
+function openRiwayatCicilan(memberId){
+  const m = DATA.members.find(x=>x.id===memberId);
+  const list = DATA.transactions
+    .filter(t=>t.memberId===memberId && t.type==='in' && t.category==='cicilan')
+    .sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id));
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Riwayat Bayar Mingguan</div>
+    <div class="modal-sub">${escapeHtml(m.name)} · Ketuk untuk ubah nominal yang salah</div>
+    ${list.length===0 ? emptyState('📭','Belum ada pembayaran','Belum ada cicilan tercatat') :
+      list.map(t=>`
+        <div class="txrow" style="cursor:pointer;" onclick="editCicilanTxModal('${t.id}')">
+          <div class="txicon in">↓</div>
+          <div class="txinfo"><div class="t1">${escapeHtml(t.note||'Cicilan')}</div><div class="t2">${fmtDate(t.date)}</div></div>
+          <div class="txamt in">${rupiah(t.amount)}</div>
+        </div>`).join('')}
+  `);
+}
+function editCicilanTxModal(txId){
+  const t = DATA.transactions.find(x=>x.id===txId);
+  if(!t) return;
+  renderModal(`
+    <div class="modal-handle"></div>
+    <div class="modal-title">Ubah Nominal</div>
+    <div class="modal-sub">Perbaiki kalau salah input</div>
+    <div class="field prefix-wrap">
+      <label>Jumlah Dibayar</label>
+      <div class="prefix-wrap"><span class="pfx">Rp</span><input type="number" inputmode="numeric" id="editCicilanAmount" value="${t.amount}" onkeydown="if(event.key==='Enter') saveCicilanEdit('${txId}')"></div>
+    </div>
+    <div class="field"><label>Tanggal</label><input type="date" id="editCicilanDate" value="${t.date}"></div>
+    <button class="btn btn-primary" onclick="saveCicilanEdit('${txId}')">Simpan Perubahan</button>
+    <button class="btn btn-danger" style="margin-top:10px;" onclick="deleteCicilanTx('${txId}')">Hapus Pembayaran Ini</button>
+  `);
+}
+function saveCicilanEdit(txId){
+  if(isViewer) return;
+  const amount = parseInt(document.getElementById('editCicilanAmount').value, 10);
+  const date = document.getElementById('editCicilanDate').value;
+  if(!amount || amount<=0){ showToast('Masukkan jumlah yang valid'); return; }
+  const t = DATA.transactions.find(x=>x.id===txId);
+  t.amount = amount;
+  if(date) t.date = date;
+  saveData(); closeModal();
+  showToast('Nominal diperbarui ✓');
+  renderMingguan(); renderBeranda();
+}
+function deleteCicilanTx(txId){
+  if(isViewer) return;
+  DATA.transactions = DATA.transactions.filter(t=>t.id!==txId);
+  saveData(); closeModal();
+  showToast('Pembayaran dihapus');
   renderMingguan(); renderBeranda();
 }
 function markLunas(memberId){
