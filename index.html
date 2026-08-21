@@ -516,6 +516,12 @@ function rupiah(n){
   n = Number(n)||0;
   return 'Rp' + n.toLocaleString('id-ID');
 }
+function rupiahSingkat(n){
+  n = Number(n)||0;
+  if(n>=1000000) return (n/1000000).toFixed(n%1000000===0?0:1)+'jt';
+  if(n>=1000) return Math.round(n/1000)+'rb';
+  return String(n);
+}
 function fmtDate(iso){
   const d = new Date(iso + 'T00:00:00');
   return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
@@ -958,10 +964,10 @@ function weeklyGridHtml(m){
   let cells = '';
   for(let i=startIdx; i<=weeks; i++){
     let state = 'overdue';
-    let icon = '·';
-    if(i <= fullWeeksPaid){ state='paid'; icon='✓'; }
-    else if(i === fullWeeksPaid+1 && remainder>0){ state='partial'; icon='½'; }
-    cells += `<div class="mcell ${state}"><div class="mn">M${i}</div><div class="mi">${icon}</div></div>`;
+    let label = 'Rp0';
+    if(i <= fullWeeksPaid){ state='paid'; label = rupiahSingkat(due); }
+    else if(i === fullWeeksPaid+1 && remainder>0){ state='partial'; label = rupiahSingkat(remainder); }
+    cells += `<div class="mcell ${state}"><div class="mn">M${i}</div><div class="mi" style="font-size:10.5px;font-family:'Space Mono',monospace;">${label}</div></div>`;
   }
   return `<div class="member-grid">${cells}</div>${startIdx>1 ? `<div style="padding:0 14px 10px;font-size:11px;color:var(--muted);">Menampilkan 16 minggu terakhir dari total ${weeks} minggu berjalan</div>` : ''}`;
 }
