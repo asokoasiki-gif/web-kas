@@ -969,7 +969,7 @@ function renderMingguan(){
   const withWeeks = DATA.members.map(m => ({ m, weeks: weeksElapsedFor(m), tunggakan: tunggakanFor(m) }));
   const totalTunggakan = withWeeks.reduce((s,x)=>s+x.tunggakan, 0);
   const nunggakCount = withWeeks.filter(x=>x.tunggakan>0).length;
-  const sorted = [...withWeeks].sort((a,b)=> b.tunggakan - a.tunggakan);
+  const sorted = [...withWeeks].sort((a,b)=> a.m.name.localeCompare(b.m.name));
 
   document.getElementById('view-mingguan').innerHTML = `
     <h1 class="view-title">Bayaran Kas per Minggu</h1>
