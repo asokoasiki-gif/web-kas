@@ -101,6 +101,11 @@
     transition:transform 0.15s;
   }
   .fab:active{transform:scale(0.93);}
+  .fab-pay{
+    width:auto; min-width:112px; height:48px; bottom:140px; right:18px; padding:0 16px;
+    border-radius:24px; gap:8px; font-size:14px; font-weight:700;
+  }
+  .fab-pay svg{width:20px;height:20px;}
 
  @media (min-width:900px){
     .topbar{padding:16px 32px;}
@@ -116,6 +121,7 @@
     .sidebar .navbtn.active{background:var(--sage);}
     .bottomnav{display:none;}
     .fab{right:40px; bottom:40px;}
+    .fab-pay{right:40px; bottom:104px;}
     .main{padding:24px 40px 60px; max-width:800px; margin:0 auto; width:100%;}
   }
 
@@ -410,6 +416,10 @@
   </div>
 
   <nav class="bottomnav" id="bottomNav"></nav>
+  <button class="fab fab-pay" id="fabPay" aria-label="Bayar" onclick="showView('bayar')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><line x1="14" y1="14" x2="21" y2="14"></line><line x1="14" y1="18" x2="21" y2="18"></line><line x1="14" y1="22" x2="14" y2="18"></line></svg>
+    <span>Bayar</span>
+  </button>
   <button class="fab" id="fabAdd" aria-label="Tambah transaksi">+</button>
 </div>
 
@@ -627,8 +637,8 @@ function showLockScreen(){
 const NAV_ITEMS = [
   { id:'beranda', label:'Beranda', icon: iconHome },
   { id:'bayar', label:'Bayar', icon: iconQr },
-  { id:'anggota', label:'Anggota', icon: iconUsers },
   { id:'mingguan', label:'Mingguan', icon: iconCalendar },
+  { id:'anggota', label:'Anggota', icon: iconUsers },
   { id:'laporan', label:'Laporan', icon: iconReport },
   { id:'transaksi', label:'Transaksi', icon: iconList },
   { id:'pengaturan', label:'Atur', icon: iconGear },
@@ -653,6 +663,8 @@ function renderNav(){
 
 function showView(id){
   currentView = id;
+  const fabPay = document.getElementById('fabPay');
+  if(fabPay) fabPay.style.display = id === 'beranda' ? 'flex' : 'none';
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + id).classList.add('active');
   renderNav();
@@ -982,6 +994,8 @@ function renderMingguan(){
     <h1 class="view-title">Bayaran Kas per Minggu</h1>
     <p class="view-sub">Dihitung otomatis sejak tanggal masing-masing anggota didaftarkan · Rp${DATA.weeklyDue.toLocaleString('id-ID')}/minggu</p>
 
+    <button class="btn btn-gold" style="margin-bottom:14px;" onclick="showView('bayar')">Bayar</button>
+
     <div class="grid2" style="margin-bottom:14px;">
       <div class="kpi"><div class="kn" style="color:${totalTunggakan?'var(--rust)':'var(--ink-light)'}">${rupiah(totalTunggakan)}</div><div class="kl">Belum Terbayar</div></div>
       <div class="kpi"><div class="kn">${nunggakCount}</div><div class="kl">Orang Belum Lunas</div></div>
@@ -1208,6 +1222,8 @@ function renderBayar(){
   document.getElementById('view-bayar').innerHTML = `
     <h1 class="view-title">Bayar Kas</h1>
     <p class="view-sub">Scan QRIS, transfer, lalu konfirmasi di sini</p>
+
+    <button class="btn btn-outline" style="margin-bottom:14px;" onclick="showView('mingguan')">Lihat dan bayar kas mingguan <span aria-hidden="true">→</span></button>
 
     ${sortedMembers.length===0 ? emptyState('👥','Belum ada anggota','Anggota belum terdaftar di sistem') : `
     <div class="card">
